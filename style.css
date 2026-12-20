@@ -521,7 +521,6 @@ button:focus-visible, input:focus-visible {
 }
 
 /* ---------- Responsive: tablet / desktop (full-width page, centered app column) ---------- */
-@media (min-width: 768px) {
   body { background: var(--bg); }
   .phone {
     max-width: none; width: 100%;
