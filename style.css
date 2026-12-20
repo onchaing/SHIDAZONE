@@ -215,6 +215,42 @@ button:focus-visible, input:focus-visible {
 .stat-change { font-size: 10px; font-weight: 300; color: var(--green); margin-top: 1px; }
 .stat-note { font-size: 10px; font-weight: 300; color: var(--faint); margin-top: 1px; }
 
+.rpc-row {
+  position: relative;
+  z-index: 2;
+  margin: 10px 58px 0;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 300;
+}
+.rpc-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--faint);
+  box-shadow: 0 0 0 3px var(--surface);
+}
+.rpc-dot.is-connected { background: var(--green); }
+.rpc-dot.is-error { background: #E5484D; }
+.rpc-dot.is-pending { background: #F5A623; }
+.rpc-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rpc-copy {
+  flex: none;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 9px;
+  font-weight: 600;
+}
+
 /* ---------- More networks strip (opened from the 4th circle) ---------- */
 .more-networks {
   position: relative; z-index: 2;

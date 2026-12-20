@@ -12,14 +12,14 @@
    price / change / tvl / mc / vol are shown in the middle stats.
    Note: keep numbers as display strings so you control the format. */
 const NETWORKS = {
-  eth:   { name: "Ethereum",  price: "$3,842", priceDecimals: ".10", change: "▲ 2.4% · 24h",  tvl: "$48.2", tvlSuffix: "B", mc: "$462",  mcSuffix: "B", vol: "$18.4", volSuffix: "B" },
-  avax:  { name: "Avalanche", price: "$41.27", priceDecimals: "",    change: "▲ 1.8% · 24h",  tvl: "$1.24", tvlSuffix: "B", mc: "$17.1", mcSuffix: "B", vol: "$312",  volSuffix: "M" },
-  shido: { name: "Shido",     price: "$0.8421", priceDecimals: "",   change: "▲ 5.1% · 24h",  tvl: "$128",  tvlSuffix: "M", mc: "$210",  mcSuffix: "M", vol: "$18.6", volSuffix: "M" },
-  pol:   { name: "Polygon",   price: "$0.5123", priceDecimals: "",   change: "▼ 0.9% · 24h",  tvl: "$1.08", tvlSuffix: "B", mc: "$5.4",  mcSuffix: "B", vol: "$96.2", volSuffix: "M" },
+  eth:   { name: "Ethereum",  rpc: "https://ethereum-rpc.publicnode.com", rpcType: "evm", price: "$3,842", priceDecimals: ".10", change: "▲ 2.4% · 24h",  tvl: "$48.2", tvlSuffix: "B", mc: "$462",  mcSuffix: "B", vol: "$18.4", volSuffix: "B" },
+  avax:  { name: "Avalanche", rpc: "https://avalanche-c-chain-rpc.publicnode.com", rpcType: "evm", price: "$41.27", priceDecimals: "",    change: "▲ 1.8% · 24h",  tvl: "$1.24", tvlSuffix: "B", mc: "$17.1", mcSuffix: "B", vol: "$312",  volSuffix: "M" },
+  shido: { name: "Shido",     rpc: null, rpcType: null, price: "$0.8421", priceDecimals: "",   change: "▲ 5.1% · 24h",  tvl: "$128",  tvlSuffix: "M", mc: "$210",  mcSuffix: "M", vol: "$18.6", volSuffix: "M" },
+  pol:   { name: "Polygon",   rpc: "https://polygon-bor-rpc.publicnode.com", rpcType: "evm", price: "$0.5123", priceDecimals: "",   change: "▼ 0.9% · 24h",  tvl: "$1.08", tvlSuffix: "B", mc: "$5.4",  mcSuffix: "B", vol: "$96.2", volSuffix: "M" },
   /* extra networks shown in the expanded strip (4th circle) */
-  bnb:   { name: "BNB Chain", price: "$692.40", priceDecimals: "",   change: "▲ 0.7% · 24h",  tvl: "$5.62", tvlSuffix: "B", mc: "$99.8", mcSuffix: "B", vol: "$1.42", volSuffix: "B" },
-  sol:   { name: "Solana",    price: "$172.85", priceDecimals: "",   change: "▲ 3.3% · 24h",  tvl: "$4.91", tvlSuffix: "B", mc: "$84.6", mcSuffix: "B", vol: "$2.18", volSuffix: "B" },
-  arb:   { name: "Arbitrum",  price: "$0.7841", priceDecimals: "",   change: "▼ 1.2% · 24h",  tvl: "$2.34", tvlSuffix: "B", mc: "$3.9",  mcSuffix: "B", vol: "$284",  volSuffix: "M" },
+  bnb:   { name: "BNB Chain", rpc: "https://bsc-rpc.publicnode.com", rpcType: "evm", price: "$692.40", priceDecimals: "",   change: "▲ 0.7% · 24h",  tvl: "$5.62", tvlSuffix: "B", mc: "$99.8", mcSuffix: "B", vol: "$1.42", volSuffix: "B" },
+  sol:   { name: "Solana",    rpc: "https://solana-rpc.publicnode.com", rpcType: "solana", price: "$172.85", priceDecimals: "",   change: "▲ 3.3% · 24h",  tvl: "$4.91", tvlSuffix: "B", mc: "$84.6", mcSuffix: "B", vol: "$2.18", volSuffix: "B" },
+  arb:   { name: "Arbitrum",  rpc: "https://arbitrum-one-rpc.publicnode.com", rpcType: "evm", price: "$0.7841", priceDecimals: "",   change: "▼ 1.2% · 24h",  tvl: "$2.34", tvlSuffix: "B", mc: "$3.9",  mcSuffix: "B", vol: "$284",  volSuffix: "M" },
 };
 
 
@@ -52,6 +52,67 @@ function renderStats(id) {
   document.getElementById("statVol").innerHTML = n.vol + "<small>" + n.volSuffix + "</small>";
 }
 
+const rpcDot = document.getElementById("rpcDot");
+const rpcName = document.getElementById("rpcName");
+const rpcCopy = document.getElementById("rpcCopy");
+let rpcRequestId = 0;
+
+async function checkRpc(id) {
+  const n = NETWORKS[id];
+  const requestId = ++rpcRequestId;
+  rpcDot.className = "rpc-dot";
+  rpcCopy.hidden = !n.rpc;
+
+  if (!n.rpc) {
+    rpcDot.classList.add("is-error");
+    rpcName.textContent = n.name + " RPC endpoint required";
+    rpcCopy.setAttribute("aria-label", "No public RPC endpoint configured");
+    return;
+  }
+
+  rpcDot.classList.add("is-pending");
+  rpcName.textContent = n.name + " RPC · Checking";
+  rpcCopy.setAttribute("aria-label", "Copy " + n.name + " RPC endpoint");
+
+  const body = n.rpcType === "solana"
+    ? { jsonrpc: "2.0", id: 1, method: "getHealth" }
+    : { jsonrpc: "2.0", id: 1, method: "eth_chainId", params: [] };
+
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    const response = await fetch(n.rpc, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+    if (!response.ok) throw new Error("RPC returned " + response.status);
+    const payload = await response.json();
+    if (requestId !== rpcRequestId) return;
+    if (payload.error) throw new Error(payload.error.message || "RPC error");
+    rpcDot.className = "rpc-dot is-connected";
+    rpcName.textContent = n.name + " RPC · Connected";
+  } catch (error) {
+    if (requestId !== rpcRequestId) return;
+    rpcDot.className = "rpc-dot is-error";
+    rpcName.textContent = n.name + " RPC · Unavailable";
+  }
+}
+
+rpcCopy.addEventListener("click", async () => {
+  const n = NETWORKS[selectedNetwork];
+  if (!n.rpc) return;
+  try {
+    await navigator.clipboard.writeText(n.rpc);
+    rpcCopy.textContent = "Copied";
+    setTimeout(() => { rpcCopy.text = "Copy"; rpcCopy.textContent = "Copy"; }, 1200);
+  } catch (error) {
+    rpcCopy.textContent = "Copy failed";
+  }
+});
+
 /* ---------- Select a network: move the tick + update the stats ---------- */
 function selectNetwork(id) {
   if (!NETWORKS[id]) return;
@@ -60,12 +121,15 @@ function selectNetwork(id) {
     el.classList.toggle("is-selected", el.getAttribute("data-network") === id);
   });
   renderStats(id);
+  checkRpc(id);
   if (!document.getElementById("chartPanel").hidden) drawChart();
 }
 
 document.querySelectorAll("[data-network]").forEach((el) => {
   el.addEventListener("click", () => selectNetwork(el.getAttribute("data-network")));
 });
+
+checkRpc(selectedNetwork);
 
 /* ---------- 4th circle "+": expand / collapse the more-networks strip ---------- */
 const moreStrip = document.getElementById("moreNetworks");
