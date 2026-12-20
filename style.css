@@ -530,6 +530,9 @@ button:focus-visible, input:focus-visible {
     padding-right: max(24px, calc((100% - 560px) / 2));
   }
   .hero h1 { font-size: 48px; }
+  /*desktop only: center the stats numbers */
+  .stats { max-width: 480px; margin-inline: auto;}
+  .stats{ text-align: center;} 
   .tile-panel { max-width: 560px; }
   .chart-panel { max-width: 560px; margin-inline: auto; width: 100%; }
   .arc-nav {
