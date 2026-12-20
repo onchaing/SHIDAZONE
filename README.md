@@ -60,7 +60,7 @@ git init
 git add .
 git commit -m "SHIDAZONE homepage v1"
 git branch -M main
-git remote add origin https://github.com/YOUR-USERNAME/SHIDAZONE.git
+git remote add origin https://github.com/onchaing/SHIDAZONE.git
 git push -u origin main
 ```
 
