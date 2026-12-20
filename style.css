@@ -144,10 +144,12 @@ button:focus-visible, input:focus-visible {
   position: relative; z-index: 2;
   margin-top: 30px;
   display: grid;
-  grid-template-columns: 50px 1fr 1fr 50px;
+  grid-template-columns: 50px minmax(0, 1fr) minmax(0, 1fr) 50px;
   column-gap: 8px; row-gap: 20px;
   align-items: center;
 }
+.stat { min-width: 0; }
+.coin { justify-self: center; }
 .coin {
   width: 48px; height: 48px; border-radius: 50%;
   background: var(--surface); border: 1px solid var(--line);
@@ -319,7 +321,7 @@ button:focus-visible, input:focus-visible {
   display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
   padding: 0 2px;
   max-width: 350px; margin-inline: auto;
-  max-height: calc(100dvh - 415px);
+  max-height: calc(100dvh - 432px);
   overflow-y: auto; scrollbar-width: none;
 }
 .tile-panel[hidden] { display: none !important; }
@@ -364,7 +366,7 @@ button:focus-visible, input:focus-visible {
   gap: 7px;
   padding: 2px 6px 0;
   max-width: 340px; margin-inline: auto;
-  max-height: calc(100dvh - 395px);
+  max-height: calc(100dvh - 412px);
   overflow-y: auto; scrollbar-width: none;
 }
 .profile-panel::-webkit-scrollbar { display: none; }
@@ -479,6 +481,66 @@ button:focus-visible, input:focus-visible {
 /* smooth theme flip */
 .phone, .pill, .tile, .profile-box, .profile-field, .coin, .nav-btn, .corner-btn,
 .profile-corner, .searchbar, .icon-btn { transition: background-color .25s ease, border-color .25s ease, color .25s ease; }
+
+/* ---------- Responsive: narrow phones ---------- */
+@media (max-width: 380px) {
+  .phone { padding-inline: 16px; }
+  .stats { grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr) 44px; column-gap: 6px; }
+  .coin { width: 44px; height: 44px; font-size: 9px; }
+  .stat-value { font-size: 15px; }
+  .hero h1 { font-size: 34px; }
+}
+
+/* ---------- Responsive: short screens (content must stay above the arc) ---------- */
+@media (max-height: 780px) {
+  .phone { padding-top: 16px; }
+  .hero { margin-top: 14px; }
+  .hero h1 { font-size: 32px; }
+  .subtitle { margin-top: 6px; font-size: 13px; }
+  .searchbar { margin-top: 12px; height: 44px; }
+  .stats { margin-top: 18px; row-gap: 14px; }
+  .stat-value { font-size: 15px; }
+  .actions { margin-top: 16px; }
+  .pill { height: 40px; }
+  .action-row { margin-bottom: 8px; }
+  .tile-panel { margin-top: 16px; max-height: calc(100dvh - 380px); }
+  .profile-panel { margin-top: 10px; max-height: calc(100dvh - 375px); }
+  .profile-avatar { width: 60px; height: 60px; }
+  .profile-field { height: 36px; }
+  .profile-box { height: 38px; }
+}
+@media (max-height: 640px) {
+  .hero h1 { font-size: 28px; }
+  .subtitle { font-size: 12px; }
+  .stats { margin-top: 12px; row-gap: 10px; }
+  .coin { width: 40px; height: 40px; }
+  .stats { grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr) 44px; }
+  .actions { margin-top: 12px; }
+  .pill { height: 38px; font-size: 14px; }
+  .tile { min-height: 68px; }
+}
+
+/* ---------- Responsive: tablet / desktop (full-width page, centered app column) ---------- */
+@media (min-width: 768px) {
+  body { background: var(--bg); }
+  .phone {
+    max-width: none; width: 100%;
+    box-shadow: none;
+    padding-left: max(24px, calc((100% - 560px) / 2));
+    padding-right: max(24px, calc((100% - 560px) / 2));
+  }
+  .hero h1 { font-size: 48px; }
+  .tile-panel { max-width: 560px; }
+  .chart-panel { max-width: 560px; margin-inline: auto; width: 100%; }
+  .arc-nav {
+    left: 50%; right: auto; transform: translateX(-50%);
+    width: min(560px, 100%);
+  }
+  .corner-btns {
+    left: 50%; right: auto; transform: translateX(-50%);
+    width: min(560px, 100%);
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
