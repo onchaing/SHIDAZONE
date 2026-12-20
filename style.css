@@ -1,5 +1,5 @@
 /* ============================================================
-   AETHERzone — homepage styles (light theme)
+   SHIDAZONE — homepage styles (light theme)
    Font pattern (like an iOS keyboard): bold 700 for emphasis,
    light 300 for secondary text, small sizes for numbers.
    ============================================================ */
@@ -113,6 +113,14 @@ button:focus-visible, input:focus-visible {
 .hero h1 { font-size: 40px; line-height: 1; letter-spacing: -.02em; font-weight: 400; }
 .hero h1 b { font-weight: 700; }
 .hero h1 .thin { font-weight: 300; }
+.brand-lockup { display: flex; align-items: center; justify-content: center; gap: 9px; }
+.brand-mark {
+  width: 44px; height: 44px; border-radius: 14px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #fff; background: var(--ink);
+  box-shadow: 0 8px 18px var(--surface-shadow);
+}
+.brand-mark svg { width: 32px; height: 32px; }
 .subtitle { margin-top: 8px; font-size: 15px; font-weight: 300; color: var(--muted); }
 .subtitle b { font-weight: 600; color: var(--ink); }
 .subtitle .dot { color: var(--accent); font-weight: 700; }
@@ -161,6 +169,8 @@ button:focus-visible, input:focus-visible {
 }
 .coin:active { transform: scale(.95); }
 .coin.is-selected { border: 1.5px solid var(--ink); }
+.network-logo { width: 30px; height: 30px; display: block; }
+.shido-logo { width: 34px; height: 34px; }
 
 /* blue tick on the selected network */
 .tick {
@@ -227,6 +237,7 @@ button:focus-visible, input:focus-visible {
 }
 .mini:active { transform: scale(.92); }
 .mini.is-selected { border: 1.5px solid var(--ink); border-style: solid; }
+.mini-logo { width: 22px; height: 22px; display: block; }
 .mini-plus {
   position: absolute; top: -4px; right: -3px;
   width: 13px; height: 13px; border-radius: 50%;

@@ -1,5 +1,5 @@
 /* ============================================================
-   AETHERzone — homepage interactions (vanilla JS, no build step)
+   SHIDAZONE — homepage interactions (vanilla JS, no build step)
 
    TODO for the next steps:
    - Replace the sample numbers below with real API data.
@@ -216,7 +216,7 @@ window.addEventListener("resize", () => { if (!chartPanel.hidden) drawChart(); }
    closes them and brings the normal middle content back.
    Labels are kept exactly as specified by the owner. */
 const CATEGORIES = {
-  ai:        ["Aetherai", "Agent scan", "Dev workbench", "Live canvas"],
+  ai:        ["SHIDA AI", "Agent scan", "Dev workbench", "Live canvas"],
   community: ["Forum", "Massage", "Clach", "CN CWK HUB", "DOJO"],
   analysis:  ["Marketoverview", "Networkchart", "Flow& whales", "Leaderboard", "Supply"],
   trade:     ["Defi", "Swap", "Staking", "Liquidity", "OTC", "Copy trade", "Self custody"],
@@ -250,7 +250,7 @@ function renderTiles(category) {
     b.addEventListener("click", () => {
       tilePanel.querySelectorAll(".tile").forEach((x) => x.classList.remove("is-selected"));
       b.classList.add("is-selected");
-      console.log("[AETHERzone] option:", category, ">", label);
+      console.log("[SHIDAZONE] option:", category, ">", label);
       // TODO: each tile's own action/page goes here in the next steps
     });
     tilePanel.appendChild(b);
@@ -310,7 +310,15 @@ document.querySelectorAll("[data-category]").forEach((el) => {
 
   /* restore saved position */
   try {
-    const saved = JSON.parse(localStorage.getItem("az-bot-pos") || "null");
+    let savedValue = localStorage.getItem("sz-bot-pos");
+    if (savedValue === null) {
+      savedValue = localStorage.getItem("az-bot-pos");
+      if (savedValue !== null) {
+        localStorage.setItem("sz-bot-pos", savedValue);
+        localStorage.removeItem("az-bot-pos");
+      }
+    }
+    const saved = JSON.parse(savedValue || "null");
     if (saved && phone) {
       const pw = phone.clientWidth, ph = phone.clientHeight;
       const x = clamp(saved.x * pw, pw - bot.offsetWidth), y = clamp(saved.y * ph, ph - bot.offsetHeight);
@@ -341,7 +349,7 @@ document.querySelectorAll("[data-category]").forEach((el) => {
       suppressClick = true;
       try {
         const pr = phone.getBoundingClientRect();
-        localStorage.setItem("az-bot-pos", JSON.stringify({
+        localStorage.setItem("sz-bot-pos", JSON.stringify({
           x: (bot.offsetLeft) / pr.width, y: (bot.offsetTop) / pr.height
         }));
       } catch (err) {}
@@ -353,7 +361,7 @@ document.querySelectorAll("[data-category]").forEach((el) => {
   bot.addEventListener("pointercancel", endDrag);
   bot.addEventListener("click", () => {
     if (suppressClick) return;
-    console.log("[AETHERzone] floating robot tapped (action TBD)");
+    console.log("[SHIDAZONE] floating robot tapped (action TBD)");
     // TODO: robot's own action goes here (owner will specify later).
     // NOTE: intentionally NOT opening the AI category here.
   });
@@ -373,14 +381,14 @@ let avatarTintIndex = 0;
 avatarBtn.addEventListener("click", () => {
   avatarTintIndex = (avatarTintIndex + 1) % avatarTints.length;
   avatarBtn.style.background = avatarTints[avatarTintIndex];
-  console.log("[AETHERzone] profile: choose avatar");
+  console.log("[SHIDAZONE] profile: choose avatar");
 });
 
 document.querySelectorAll("[data-profile-action]").forEach((el) => {
   el.addEventListener("click", () => {
     document.querySelectorAll("[data-profile-action]").forEach((x) => x.classList.remove("is-selected"));
     el.classList.add("is-selected");
-    console.log("[AETHERzone] profile:", el.getAttribute("data-profile-action"));
+    console.log("[SHIDAZONE] profile:", el.getAttribute("data-profile-action"));
   });
 });
 
@@ -394,25 +402,35 @@ function applyTheme(dark) {
   themeBtn.classList.toggle("is-active", dark);
   themeBtn.setAttribute("aria-pressed", String(dark));
   if (themeState) themeState.textContent = dark ? "Dark" : "Light";
-  try { localStorage.setItem("az-theme", dark ? "dark" : "light"); } catch (e) {}
+  try {
+    let theme = localStorage.getItem("sz-theme");
+    if (theme === null) {
+      theme = localStorage.getItem("az-theme");
+      if (theme !== null) {
+        localStorage.setItem("sz-theme", theme);
+        localStorage.removeItem("az-theme");
+      }
+    }
+    localStorage.setItem("sz-theme", dark ? "dark" : "light");
+  } catch (e) {}
   if (chartPanel && !chartPanel.hidden) requestAnimationFrame(drawChart);
 }
 
 themeBtn.addEventListener("click", () => {
   applyTheme(document.documentElement.dataset.theme !== "dark");
-  console.log("[AETHERzone] profile: theme ->", document.documentElement.dataset.theme);
+  console.log("[SHIDAZONE] profile: theme ->", document.documentElement.dataset.theme);
 });
 
 /* initial theme label (head script may have already set dark) */
 applyTheme(document.documentElement.dataset.theme === "dark");
 
 document.getElementById("googleBtn").addEventListener("click", () => {
-  console.log("[AETHERzone] profile: google sign");
+  console.log("[SHIDAZONE] profile: google sign");
 });
 
 ["profileName", "profileDomain"].forEach((id) => {
   document.getElementById(id).addEventListener("change", (e) => {
-    console.log("[AETHERzone] profile field:", id, "=", e.target.value);
+    console.log("[SHIDAZONE] profile field:", id, "=", e.target.value);
   });
 });
 
@@ -433,7 +451,7 @@ liteBtn.addEventListener("click", () => setMode("lite"));
    e.g. window.location.href = "/swap";  (or your router / API calls) */
 document.querySelectorAll("[data-action]").forEach((el) => {
   el.addEventListener("click", () => {
-    console.log("[AETHERzone] action:", el.getAttribute("data-action"));
+    console.log("[SHIDAZONE] action:", el.getAttribute("data-action"));
   });
 });
 
