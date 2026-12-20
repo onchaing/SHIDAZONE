@@ -1,0 +1,441 @@
+/* ============================================================
+   AETHERzone — homepage interactions (vanilla JS, no build step)
+
+   TODO for the next steps:
+   - Replace the sample numbers below with real API data.
+   - Wire the [data-action] buttons to their pages:
+     swap / staking / bridge / defi / tx / community / ai / chart ...
+   ============================================================ */
+
+/* ---------- Network data ----------
+   Sample values — replace with live API data later.
+   price / change / tvl / mc / vol are shown in the middle stats.
+   Note: keep numbers as display strings so you control the format. */
+const NETWORKS = {
+  eth:   { name: "Ethereum",  price: "$3,842", priceDecimals: ".10", change: "▲ 2.4% · 24h",  tvl: "$48.2", tvlSuffix: "B", mc: "$462",  mcSuffix: "B", vol: "$18.4", volSuffix: "B" },
+  avax:  { name: "Avalanche", price: "$41.27", priceDecimals: "",    change: "▲ 1.8% · 24h",  tvl: "$1.24", tvlSuffix: "B", mc: "$17.1", mcSuffix: "B", vol: "$312",  volSuffix: "M" },
+  shido: { name: "Shido",     price: "$0.8421", priceDecimals: "",   change: "▲ 5.1% · 24h",  tvl: "$128",  tvlSuffix: "M", mc: "$210",  mcSuffix: "M", vol: "$18.6", volSuffix: "M" },
+  pol:   { name: "Polygon",   price: "$0.5123", priceDecimals: "",   change: "▼ 0.9% · 24h",  tvl: "$1.08", tvlSuffix: "B", mc: "$5.4",  mcSuffix: "B", vol: "$96.2", volSuffix: "M" },
+  /* extra networks shown in the expanded strip (4th circle) */
+  bnb:   { name: "BNB Chain", price: "$692.40", priceDecimals: "",   change: "▲ 0.7% · 24h",  tvl: "$5.62", tvlSuffix: "B", mc: "$99.8", mcSuffix: "B", vol: "$1.42", volSuffix: "B" },
+  sol:   { name: "Solana",    price: "$172.85", priceDecimals: "",   change: "▲ 3.3% · 24h",  tvl: "$4.91", tvlSuffix: "B", mc: "$84.6", mcSuffix: "B", vol: "$2.18", volSuffix: "B" },
+  arb:   { name: "Arbitrum",  price: "$0.7841", priceDecimals: "",   change: "▼ 1.2% · 24h",  tvl: "$2.34", tvlSuffix: "B", mc: "$3.9",  mcSuffix: "B", vol: "$284",  volSuffix: "M" },
+};
+
+
+/* Sample 24h price series per network for the chart.
+   Later replace these with real API data — drawChart() only needs
+   an array of numbers per network id. */
+const NETWORK_CHARTS = {
+  eth:   { color: "#627EEA", points: [3680,3715,3698,3742,3720,3768,3751,3790,3772,3805,3798,3830,3812,3844,3826,3858,3840,3866,3852,3801,3794,3820,3836,3842] },
+  avax:  { color: "#E84142", points: [39.8,40.1,39.9,40.4,40.2,40.7,40.5,40.9,40.6,41.0,40.8,41.2,41.0,40.7,40.9,41.1,40.9,41.3,41.2,41.0,41.1,41.2,41.2,41.27] },
+  shido: { color: "#7C5CFF", points: [0.790,0.798,0.792,0.805,0.812,0.808,0.818,0.814,0.822,0.830,0.826,0.834,0.828,0.838,0.834,0.842,0.838,0.846,0.840,0.836,0.840,0.842,0.841,0.8421] },
+  pol:   { color: "#8247E5", points: [0.528,0.524,0.526,0.521,0.523,0.519,0.521,0.517,0.519,0.516,0.518,0.515,0.517,0.514,0.516,0.513,0.515,0.512,0.514,0.511,0.513,0.512,0.513,0.5123] },
+  bnb:   { color: "#B8860B", points: [682,686,684,688,691,689,693,690,694,692,695,693,696,694,697,695,698,696,694,693,695,694,695,692.4] },
+  sol:   { color: "#0F9D6E", points: [164,166,165,168,167,170,169,171,170,172,171,173,172,174,173,175,174,176,175,174,175,174,175,172.85] },
+  arb:   { color: "#3B5BFF", points: [0.801,0.797,0.799,0.794,0.796,0.791,0.793,0.789,0.791,0.787,0.789,0.785,0.787,0.784,0.786,0.783,0.785,0.782,0.784,0.781,0.783,0.782,0.783,0.7841] },
+};
+
+let selectedNetwork = "eth";
+
+/* ---------- Show a network's data in the middle stats ---------- */
+function renderStats(id) {
+  const n = NETWORKS[id];
+  if (!n) return;
+  document.getElementById("statPrice").innerHTML =
+    n.price + (n.priceDecimals ? "<small>" + n.priceDecimals + "</small>" : "");
+  document.getElementById("statChange").textContent = n.change;
+  document.getElementById("statChange").style.color =
+    n.change.indexOf("▼") === 0 ? "#E5484D" : "";
+  document.getElementById("statTvl").innerHTML = n.tvl + "<small>" + n.tvlSuffix + "</small>";
+  document.getElementById("statMc").innerHTML = n.mc + "<small>" + n.mcSuffix + "</small>";
+  document.getElementById("statVol").innerHTML = n.vol + "<small>" + n.volSuffix + "</small>";
+}
+
+/* ---------- Select a network: move the tick + update the stats ---------- */
+function selectNetwork(id) {
+  if (!NETWORKS[id]) return;
+  selectedNetwork = id;
+  document.querySelectorAll("[data-network]").forEach((el) => {
+    el.classList.toggle("is-selected", el.getAttribute("data-network") === id);
+  });
+  renderStats(id);
+  if (!document.getElementById("chartPanel").hidden) drawChart();
+}
+
+document.querySelectorAll("[data-network]").forEach((el) => {
+  el.addEventListener("click", () => selectNetwork(el.getAttribute("data-network")));
+});
+
+/* ---------- 4th circle "+": expand / collapse the more-networks strip ---------- */
+const moreStrip = document.getElementById("moreNetworks");
+const moreToggle = document.getElementById("moreToggle");
+
+function toggleMoreNetworks(force) {
+  const open = typeof force === "boolean" ? force : moreStrip.hidden;
+  moreStrip.hidden = !open;
+  moreToggle.classList.toggle("is-open", open);
+  moreToggle.setAttribute("aria-expanded", String(open));
+}
+
+moreToggle.addEventListener("click", (e) => {
+  e.stopPropagation(); // don't also select POL when tapping "+"
+  toggleMoreNetworks();
+});
+moreToggle.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); toggleMoreNetworks(); }
+});
+
+/* ---------- Search: Ctrl/Cmd + K (and the top search icon) focuses the bar ---------- */
+const searchInput = document.getElementById("searchInput");
+
+document.addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    searchInput.focus();
+  }
+});
+document.getElementById("topSearchBtn").addEventListener("click", () => searchInput.focus());
+
+/* ---------- Arc open/close (center logo) ----------
+   Homepage: arc open (7 buttons) + stats + Swap/Staking/Bridge/DeFi Hub/TX.
+   Closed:   only 3 circles remain — AI (left) | logo (center) | Profile
+             (right) — and the action pills are replaced by the chart.
+   Center-logo click: 1st press takes you back to the homepage,
+   a press on the homepage closes the circles (see listener below). */
+const arcNav = document.getElementById("arcNav");
+const chartPanel = document.getElementById("chartPanel");
+const actionsPanel = document.getElementById("actionsPanel");
+const centerLogoBtn = document.getElementById("centerLogoBtn");
+let arcOpen = true;
+
+function setArcOpen(open) {
+  arcOpen = open;
+  arcNav.classList.toggle("is-closed", !open);
+  chartPanel.hidden = open;
+  actionsPanel.hidden = !open;
+  centerLogoBtn.setAttribute("aria-expanded", String(open));
+  if (!open) requestAnimationFrame(drawChart);
+}
+
+/* Center logo behaviour (owner request):
+   - 1st press while away from home (bubbles open, or arc closed):
+     close the bubbles and return to the homepage (arc open,
+     normal stats + action pills).
+   - Press while already on the homepage: close the circles
+     (arc closes to AI | logo | Profile, chart shows instead).
+   Pressing it again from there lands back on the homepage. */
+centerLogoBtn.addEventListener("click", () => {
+  const isHome = arcOpen && !activeCategory;
+  if (!isHome) {
+    setCategory(null);   // close bubbles, clear active icon
+    setArcOpen(true);    // back to homepage: arc open, stats + pills
+  } else {
+    setArcOpen(false);   // on homepage: close the circles -> chart
+  }
+});
+
+/* ---------- Network chart (canvas, no library) ---------- */
+function drawChart() {
+  const canvas = document.getElementById("networkChart");
+  const data = NETWORK_CHARTS[selectedNetwork] || NETWORK_CHARTS.eth;
+  const net = NETWORKS[selectedNetwork];
+  if (net) {
+    document.getElementById("chartTitle").textContent = net.name;
+    document.getElementById("chartPrice").innerHTML =
+      net.price + (net.priceDecimals ? "<small>" + net.priceDecimals + "</small>" : "");
+  }
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width === 0) return;
+  const dpr = window.devicePixelRatio || 1;
+  const W = rect.width, H = rect.height;
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  const pts = data.points;
+  const min = Math.min.apply(null, pts), max = Math.max.apply(null, pts);
+  const pad = (max - min) * 0.18 || 1;
+  const lo = min - pad, hi = max + pad;
+  const px = (i) => (i / (pts.length - 1)) * (W - 16) + 8;
+  const py = (v) => H - 10 - ((v - lo) / (hi - lo)) * (H - 24);
+
+  const dark = document.documentElement.dataset.theme === "dark";
+  /* light grid lines */
+  ctx.strokeStyle = dark ? "#2A313B" : "#E6E8EC"; ctx.lineWidth = 1;
+  for (let g = 1; g <= 3; g++) {
+    const y = (H / 4) * g;
+    ctx.beginPath(); ctx.moveTo(8, y); ctx.lineTo(W - 8, y); ctx.stroke();
+  }
+
+  /* filled area */
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, data.color + "2E");
+  grad.addColorStop(1, data.color + "00");
+  ctx.beginPath();
+  pts.forEach((v, i) => { i === 0 ? ctx.moveTo(px(i), py(v)) : ctx.lineTo(px(i), py(v)); });
+  ctx.lineTo(px(pts.length - 1), H - 6);
+  ctx.lineTo(px(0), H - 6);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  /* line */
+  ctx.beginPath();
+  pts.forEach((v, i) => { i === 0 ? ctx.moveTo(px(i), py(v)) : ctx.lineTo(px(i), py(v)); });
+  ctx.strokeStyle = data.color;
+  ctx.lineWidth = 1.8;
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  ctx.stroke();
+
+  /* last point dot */
+  const lx = px(pts.length - 1), ly = py(pts[pts.length - 1]);
+  ctx.beginPath(); ctx.arc(lx, ly, 4, 0, Math.PI * 2);
+  ctx.fillStyle = data.color; ctx.fill();
+  ctx.beginPath(); ctx.arc(lx, ly, 4, 0, Math.PI * 2);
+  ctx.lineWidth = 2; ctx.strokeStyle = dark ? "#1A1F26" : "#FFFFFF"; ctx.stroke();
+
+  /* min / max labels */
+  ctx.fillStyle = dark ? "#7D8794" : "#9AA1AD";
+  ctx.font = "300 10px 'Instrument Sans', sans-serif";
+  ctx.fillText(max.toLocaleString("en-US", { maximumFractionDigits: 2 }), 8, 12);
+  ctx.fillText(min.toLocaleString("en-US", { maximumFractionDigits: 2 }), 8, H - 2);
+}
+
+window.addEventListener("resize", () => { if (!chartPanel.hidden) drawChart(); });
+
+/* ---------- Square tile categories (arc icons) — variant 3 ----------
+   Tapping an arc icon hides everything from below the search bar
+   down to the arc and shows that category's options as square
+   tiles in a 2-column grid (odd last tile spans both columns).
+   Profile is the exception: a rectangular panel (below).
+   The search bar (above) and the arc (below) stay put. Tapping
+   another icon replaces the tiles; tapping the same icon again
+   closes them and brings the normal middle content back.
+   Labels are kept exactly as specified by the owner. */
+const CATEGORIES = {
+  ai:        ["Aetherai", "Agent scan", "Dev workbench", "Live canvas"],
+  community: ["Forum", "Massage", "Clach", "CN CWK HUB", "DOJO"],
+  analysis:  ["Marketoverview", "Networkchart", "Flow& whales", "Leaderboard", "Supply"],
+  trade:     ["Defi", "Swap", "Staking", "Liquidity", "OTC", "Copy trade", "Self custody"],
+  orders:    ["Limit Order", "Futures", "Loans"],
+  search:    ["Validator", "Governance", "Blocks", "Transactions"],
+};
+const CATEGORY_TITLES = {
+  ai: "AI", community: "Community", analysis: "Analysis",
+  trade: "Trade", orders: "Orders", search: "Search", profile: "Profile",
+};
+
+const tilePanel = document.getElementById("tilePanel");
+const profilePanel = document.getElementById("profilePanel");
+const phoneEl = document.querySelector(".phone");
+let activeCategory = null;
+
+function renderTiles(category) {
+  tilePanel.innerHTML = "";
+  const title = document.createElement("div");
+  title.className = "cat-title";
+  title.textContent = CATEGORY_TITLES[category] || category;
+  tilePanel.appendChild(title);
+  const items = CATEGORIES[category];
+  const oddLast = items.length % 2 === 1;
+  items.forEach((label, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "tile" + (oddLast && i === items.length - 1 ? " wide" : "");
+    b.textContent = label;
+    b.style.animationDelay = (i * 45) + "ms";
+    b.addEventListener("click", () => {
+      tilePanel.querySelectorAll(".tile").forEach((x) => x.classList.remove("is-selected"));
+      b.classList.add("is-selected");
+      console.log("[AETHERzone] option:", category, ">", label);
+      // TODO: each tile's own action/page goes here in the next steps
+    });
+    tilePanel.appendChild(b);
+  });
+}
+
+function setCategory(category) {
+  activeCategory = category;
+  document.querySelectorAll("[data-category]").forEach((el) => {
+    el.classList.toggle("is-active", el.getAttribute("data-category") === category);
+  });
+  if (!category) {
+    tilePanel.hidden = true;
+    tilePanel.innerHTML = "";
+    profilePanel.hidden = true;
+    phoneEl.classList.remove("has-bubbles");
+    actionsPanel.hidden = !arcOpen;
+    chartPanel.hidden = !(!arcOpen);
+    if (!arcOpen) requestAnimationFrame(drawChart);
+    return;
+  }
+  if (category === "profile") {
+    tilePanel.hidden = true;
+    tilePanel.innerHTML = "";
+    profilePanel.hidden = false;
+  } else {
+    profilePanel.hidden = true;
+    renderTiles(category);
+    tilePanel.hidden = false;
+  }
+  phoneEl.classList.add("has-bubbles");
+}
+
+document.querySelectorAll("[data-category]").forEach((el) => {
+  el.addEventListener("click", () => {
+    const cat = el.getAttribute("data-category");
+    setCategory(activeCategory === cat ? null : cat);
+  });
+});
+
+/* ---------- Floating robot (draggable; reserved) ----------
+   The robot is a standalone floating button: it can be dragged
+   anywhere on the side (position is saved). Tapping it must NOT
+   open the AI category — its own action will be defined later. */
+(function initFloatBot() {
+  const bot = document.getElementById("floatBot");
+  if (!bot) return;
+  const phone = document.querySelector(".phone");
+  let pid = null, startX = 0, startY = 0, origX = 0, origY = 0, moved = false, suppressClick = false;
+
+  function place(x, y) {
+    bot.style.right = "auto";
+    bot.style.left = x + "px";
+    bot.style.top = y + "px";
+  }
+  function clamp(v, max) { return Math.max(0, Math.min(v, max)); }
+
+  /* restore saved position */
+  try {
+    const saved = JSON.parse(localStorage.getItem("az-bot-pos") || "null");
+    if (saved && phone) {
+      const pw = phone.clientWidth, ph = phone.clientHeight;
+      const x = clamp(saved.x * pw, pw - bot.offsetWidth), y = clamp(saved.y * ph, ph - bot.offsetHeight);
+      place(x, y);
+    }
+  } catch (e) {}
+
+  bot.addEventListener("pointerdown", (e) => {
+    pid = e.pointerId;
+    bot.setPointerCapture(pid);
+    const r = bot.getBoundingClientRect();
+    startX = e.clientX; startY = e.clientY; origX = r.left; origY = r.top; moved = false;
+    bot.classList.add("is-dragging");
+  });
+  bot.addEventListener("pointermove", (e) => {
+    if (pid === null) return;
+    const dx = e.clientX - startX, dy = e.clientY - startY;
+    if (!moved && Math.hypot(dx, dy) > 6) moved = true;
+    if (!moved) return;
+    const pr = phone.getBoundingClientRect();
+    place(clamp(e.clientX - pr.left - bot.offsetWidth / 2, pr.width - bot.offsetWidth),
+          clamp(e.clientY - pr.top - bot.offsetHeight / 2, pr.height - bot.offsetHeight));
+  });
+  function endDrag(e) {
+    if (pid === null) return;
+    bot.classList.remove("is-dragging");
+    if (moved) {
+      suppressClick = true;
+      try {
+        const pr = phone.getBoundingClientRect();
+        localStorage.setItem("az-bot-pos", JSON.stringify({
+          x: (bot.offsetLeft) / pr.width, y: (bot.offsetTop) / pr.height
+        }));
+      } catch (err) {}
+      setTimeout(() => { suppressClick = false; }, 50);
+    }
+    pid = null;
+  }
+  bot.addEventListener("pointerup", endDrag);
+  bot.addEventListener("pointercancel", endDrag);
+  bot.addEventListener("click", () => {
+    if (suppressClick) return;
+    console.log("[AETHERzone] floating robot tapped (action TBD)");
+    // TODO: robot's own action goes here (owner will specify later).
+    // NOTE: intentionally NOT opening the AI category here.
+  });
+})();
+
+/* ---------- Profile panel interactions ----------
+   Layout (owner sketch): avatar with a camera in the middle at the
+   top, then Name and Domain fields, then Wallet / Plans / Portfolio /
+   Settings as raised rectangular boxes, with Theme in the bottom-left
+   corner and Google in the bottom-right corner.
+   Each control is a placeholder for now — in the next steps we wire
+   each one to its real action (avatar picker, name/domain edit,
+   wallet connect, plans page, portfolio page, settings, theme, sign-in). */
+const avatarBtn = document.getElementById("avatarBtn");
+const avatarTints = ["", "#EAF0FF", "#EEF6F1", "#FFF4E5", "#F3EEFF"];
+let avatarTintIndex = 0;
+avatarBtn.addEventListener("click", () => {
+  avatarTintIndex = (avatarTintIndex + 1) % avatarTints.length;
+  avatarBtn.style.background = avatarTints[avatarTintIndex];
+  console.log("[AETHERzone] profile: choose avatar");
+});
+
+document.querySelectorAll("[data-profile-action]").forEach((el) => {
+  el.addEventListener("click", () => {
+    document.querySelectorAll("[data-profile-action]").forEach((x) => x.classList.remove("is-selected"));
+    el.classList.add("is-selected");
+    console.log("[AETHERzone] profile:", el.getAttribute("data-profile-action"));
+  });
+});
+
+const themeBtn = document.getElementById("themeBtn");
+const themeState = document.getElementById("themeState");
+
+function applyTheme(dark) {
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  if (dark) document.documentElement.setAttribute("data-theme", "dark");
+  else document.documentElement.removeAttribute("data-theme");
+  themeBtn.classList.toggle("is-active", dark);
+  themeBtn.setAttribute("aria-pressed", String(dark));
+  if (themeState) themeState.textContent = dark ? "Dark" : "Light";
+  try { localStorage.setItem("az-theme", dark ? "dark" : "light"); } catch (e) {}
+  if (chartPanel && !chartPanel.hidden) requestAnimationFrame(drawChart);
+}
+
+themeBtn.addEventListener("click", () => {
+  applyTheme(document.documentElement.dataset.theme !== "dark");
+  console.log("[AETHERzone] profile: theme ->", document.documentElement.dataset.theme);
+});
+
+/* initial theme label (head script may have already set dark) */
+applyTheme(document.documentElement.dataset.theme === "dark");
+
+document.getElementById("googleBtn").addEventListener("click", () => {
+  console.log("[AETHERzone] profile: google sign");
+});
+
+["profileName", "profileDomain"].forEach((id) => {
+  document.getElementById(id).addEventListener("change", (e) => {
+    console.log("[AETHERzone] profile field:", id, "=", e.target.value);
+  });
+});
+
+/* ---------- PRO / Lite mode toggle ---------- */
+const proBtn = document.getElementById("proBtn");
+const liteBtn = document.getElementById("liteBtn");
+
+function setMode(mode) {
+  proBtn.classList.toggle("is-active", mode === "pro");
+  liteBtn.classList.toggle("is-active", mode === "lite");
+  // TODO: switch layouts/features here (PRO = full view, Lite = simple view)
+}
+proBtn.addEventListener("click", () => setMode("pro"));
+liteBtn.addEventListener("click", () => setMode("lite"));
+
+/* ---------- Placeholder for action buttons ----------
+   Next steps: replace the console.log with real navigation,
+   e.g. window.location.href = "/swap";  (or your router / API calls) */
+document.querySelectorAll("[data-action]").forEach((el) => {
+  el.addEventListener("click", () => {
+    console.log("[AETHERzone] action:", el.getAttribute("data-action"));
+  });
+});
+
+/* initial state */
+renderStats(selectedNetwork);

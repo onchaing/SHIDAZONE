@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AETHERzone — Explore 18 chains</title>
+  <meta name="description" content="AETHERzone — one home for DeFi across 18 chains." />
+  <!--
+    AETHERzone homepage (v1)
+    Structure:
+      - Top bar: search button + DOJO button
+      - Hero: AETHERzone + subtitle
+      - Search bar (Ctrl/Cmd + K focuses it)
+      - Network stats: 4 network circles on the sides, stats in the middle.
+        Selected network gets a blue tick. The 4th circle (POL) has a "+"
+        badge that expands the "more networks" strip.
+      - Quick actions: Swap / Staking / Bridge / DeFi Hub / TX Explorer
+      - Bottom arc navigation with the logo in the center
+      - PRO / Lite mode buttons in the bottom corners
+    All network data lives in script.js (NETWORKS object) — edit it there.
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script>try{if(localStorage.getItem("az-theme")==="dark")document.documentElement.dataset.theme="dark";}catch(e){}</script>
+</head>
+<body>
+  <main class="phone">
+    <!-- soft decorative blobs -->
+    <div class="blob blob-1" aria-hidden="true"></div>
+    <div class="blob blob-2" aria-hidden="true"></div>
+
+    <!-- ===== Top bar ===== -->
+    <header class="topbar">
+      <button class="icon-btn" id="topSearchBtn" type="button" aria-label="Search">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      </button>
+      <button class="icon-btn" id="dojoBtn" type="button" data-category="profile" aria-label="Profile">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.9-3.6 3.8-5.4 7-5.4s6.1 1.8 7 5.4"/></svg>
+      </button>
+    </header>
+
+    <!-- ===== Hero ===== -->
+    <section class="hero">
+      <h1><b>AETHER</b><span class="thin">zone</span></h1>
+      <p class="subtitle">Explore <b>18 chains</b> <span class="dot">·</span> one home for DeFi</p>
+    </section>
+
+    <!-- ===== Search ===== -->
+    <div class="searchbar">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <label class="sr-only" for="searchInput">Search token, chain, TX</label>
+      <input id="searchInput" type="search" placeholder="Search token, chain, TX…" autocomplete="off" />
+      <kbd class="kbd">⌘ K</kbd>
+    </div>
+
+    <!-- ===== Square tile options (shown when an arc icon is tapped) ===== -->
+    <section class="tile-panel" id="tilePanel" aria-label="Options" hidden></section>
+
+    <!-- ===== Profile panel (rectangular raised sections, NOT bubbles) ===== -->
+    <section class="profile-panel" id="profilePanel" aria-label="Profile" hidden>
+      <button class="profile-avatar" id="avatarBtn" type="button" aria-label="Choose avatar">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18v-8A1.5 1.5 0 0 1 4 8.5Z"/><circle cx="12" cy="14" r="3.4"/></svg>
+      </button>
+
+      <label class="profile-field">
+        <span class="sr-only">Name</span>
+        <input id="profileName" type="text" placeholder="Name" autocomplete="off" />
+      </label>
+
+      <label class="profile-field">
+        <span class="sr-only">Domain</span>
+        <input id="profileDomain" type="text" placeholder="Domain" autocomplete="off" />
+      </label>
+
+      <button class="profile-box" type="button" data-profile-action="wallet">
+        <span><b>Wallet</b> <span class="thin">Connect</span></span>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button class="profile-box" type="button" data-profile-action="plans">
+        <span><b>Plans</b></span>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button class="profile-box" type="button" data-profile-action="portfolio">
+        <span><b>Portfolio</b></span>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button class="profile-box" type="button" data-profile-action="settings">
+        <span><b>Settings</b></span>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+
+      <div class="profile-corners">
+        <button class="profile-corner" id="themeBtn" type="button" aria-label="Toggle dark theme" aria-pressed="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.8v16.4a8.2 8.2 0 0 0 0-16.4Z" fill="currentColor"/></svg>
+          <span><b>Theme</b> <span class="thin" id="themeState">Light</span></span>
+        </button>
+        <button class="profile-corner" id="googleBtn" type="button" aria-label="Google Sign">
+          <span class="g-logo" aria-hidden="true">G</span>
+          <span><b>Google</b></span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===== Network stats (simple text, no cards) ===== -->
+    <!-- 4 circles on the sides: ETH / AVAX top row, SHIDO / POL bottom row.
+         The selected circle gets a blue tick badge. Stats in the middle
+         always show the data of the selected network. -->
+    <section class="stats" aria-label="Network statistics">
+      <!-- row 1 -->
+      <button class="coin c-eth is-selected" type="button" data-network="eth" aria-label="Ethereum">
+        ETH
+        <span class="tick" aria-hidden="true">
+          <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>
+        </span>
+      </button>
+      <div class="stat">
+        <div class="stat-label">Price</div>
+        <div class="stat-value" id="statPrice">$3,842<small>.10</small></div>
+        <div class="stat-change" id="statChange">▲ 2.4% · 24h</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">TVL</div>
+        <div class="stat-value" id="statTvl">$48.2<small>B</small></div>
+        <div class="stat-note">value locked</div>
+      </div>
+      <button class="coin c-avax" type="button" data-network="avax" aria-label="Avalanche">AVAX</button>
+
+      <!-- row 2 -->
+      <button class="coin c-shido" type="button" data-network="shido" aria-label="Shido">SHIDO</button>
+      <div class="stat">
+        <div class="stat-label">MC</div>
+        <div class="stat-value" id="statMc">$462<small>B</small></div>
+        <div class="stat-note">market cap</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">24H Vol</div>
+        <div class="stat-value" id="statVol">$18.4<small>B</small></div>
+        <div class="stat-note">last 24 hours</div>
+      </div>
+      <!-- 4th circle: POL — the "+" badge expands the more-networks strip -->
+      <button class="coin c-pol" type="button" data-network="pol" aria-label="Polygon">
+        POL
+        <span class="plus-badge" id="moreToggle" role="button" aria-label="Show more networks" aria-expanded="false" tabindex="0">+</span>
+      </button>
+    </section>
+
+    <!-- Expanded state of the 4th circle: more networks you can add -->
+    <section class="more-networks" id="moreNetworks" aria-label="More networks" hidden>
+      <span class="more-label">More networks</span>
+      <button class="mini c-bnb" type="button" data-network="bnb" aria-label="BNB Chain">BNB<span class="mini-plus">+</span></button>
+      <button class="mini c-sol" type="button" data-network="sol" aria-label="Solana">SOL<span class="mini-plus">+</span></button>
+      <button class="mini c-arb" type="button" data-network="arb" aria-label="Arbitrum">ARB<span class="mini-plus">+</span></button>
+      <button class="mini mini-count" type="button" data-action="all-networks" aria-label="All networks">+12</button>
+    </section>
+
+    <!-- ===== Network chart (shown when the arc is closed) ===== -->
+    <section class="chart-panel" id="chartPanel" aria-label="Network price chart" hidden>
+      <div class="chart-head">
+        <div>
+          <div class="chart-title" id="chartTitle">Ethereum</div>
+          <div class="chart-sub">Last 24 hours</div>
+        </div>
+        <div class="chart-price" id="chartPrice">$3,842<small>.10</small></div>
+      </div>
+      <canvas id="networkChart" aria-label="Price chart of the selected network"></canvas>
+      <div class="chart-axis"><span>-24h</span><span>-12h</span><span>Now</span></div>
+    </section>
+
+    <!-- ===== Quick actions (shown when the arc is open) ===== -->
+    <nav class="actions" id="actionsPanel" aria-label="Quick actions">
+      <div class="action-row">
+        <button class="pill" type="button" data-action="swap"><b>Swap</b></button>
+        <button class="pill" type="button" data-action="staking"><span class="thin">Staking</span></button>
+      </div>
+      <div class="action-row">
+        <button class="pill" type="button" data-action="bridge"><span class="thin">Bridge</span></button>
+        <button class="pill" type="button" data-action="defi"><b>DeFi</b><span class="thin">Hub</span></button>
+      </div>
+      <div class="action-row">
+        <button class="pill pill-dark" type="button" data-action="tx"><b>TX</b><span class="thin">Explorer</span></button>
+      </div>
+    </nav>
+
+    <!-- ===== Bottom arc navigation ===== -->
+    <nav class="arc-nav" id="arcNav" aria-label="Main navigation">
+      <svg class="arc-bg" viewBox="0 0 390 176" fill="none" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M6 14 Q195 156 384 14" stroke="#FFFFFF" stroke-width="58" stroke-linecap="round"/>
+        <path d="M-20 -12 Q195 130 410 -12" stroke="#E6E8EC" stroke-width="1.5"/>
+        <path d="M-20 44 Q195 186 410 44" stroke="#E6E8EC" stroke-width="1.5"/>
+      </svg>
+
+      <button class="nav-btn arc-only" type="button" data-action="community" data-category="community" aria-label="Community" style="left:11.3%;top:30px">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5S13.7 16 14.5 19"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.6c2 .2 3.6 1.5 4.2 3.9"/></svg>
+      </button>
+      <button class="nav-btn arc-only" type="button" data-action="swap" data-category="trade" aria-label="Trade" style="left:24.1%;top:58px">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>
+      </button>
+      <button class="nav-btn arc-only" type="button" data-action="orders" data-category="orders" aria-label="Orders" style="left:37.2%;top:80px">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5.5 3v18M12 5v14M18.5 4v16"/><rect x="3.4" y="7" width="4.2" height="8" rx="1.1" fill="currentColor" stroke="none"/><rect x="9.9" y="9" width="4.2" height="6" rx="1.1" fill="none"/><rect x="16.4" y="8" width="4.2" height="9" rx="1.1" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <!-- center logo -->
+      <button class="nav-btn nav-center" type="button" id="centerLogoBtn" data-action="toggle-arc" aria-label="Toggle action menu" aria-expanded="true" style="left:50%;top:88px">
+        <svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="3"/><path d="M12 22V8"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/></svg>
+      </button>
+      <button class="nav-btn ai-btn" type="button" data-action="ai" data-category="ai" aria-label="AI" style="left:62.8%;top:80px">
+        <span class="ai-text">A<span class="thin">i</span></span>
+      </button>
+      <!-- profile (only in the closed state: AI | logo | Profile) -->
+      <button class="nav-btn profile-btn" type="button" data-action="profile" data-category="profile" aria-label="Profile">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.9-3.6 3.8-5.4 7-5.4s6.1 1.8 7 5.4"/></svg>
+      </button>
+      <button class="nav-btn arc-only" type="button" data-action="analysis" data-category="analysis" aria-label="Analysis" style="left:75.9%;top:58px">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 19V10M12 19V5M19 19v-7"/></svg>
+      </button>
+      <button class="nav-btn arc-only" type="button" data-action="search" data-category="search" aria-label="Search" style="left:88.7%;top:30px">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      </button>
+    </nav>
+
+    <!-- ===== Bottom corner mode buttons ===== -->
+    <div class="corner-btns">
+      <button class="corner-btn is-active" type="button" data-mode="pro" id="proBtn"><b class="pro-text">PRO</b><span class="thin">mode</span></button>
+      <button class="corner-btn" type="button" data-mode="lite" id="liteBtn"><b>Lite</b><span class="thin">mode</span></button>
+    </div>
+    <!-- floating draggable robot (tap = AI, drag = move) -->
+    <button class="float-bot" id="floatBot" type="button" aria-label="AI assistant">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1" fill="currentColor" stroke="none"/><circle cx="9" cy="13.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="13.5" r="1.1" fill="currentColor" stroke="none"/><path d="M9.5 16.5h5"/></svg>
+    </button>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
