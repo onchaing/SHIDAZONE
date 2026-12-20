@@ -59,6 +59,13 @@
       <input id="searchInput" type="search" placeholder="Search token, chain, TX…" autocomplete="off" />
       <kbd class="kbd">⌘ K</kbd>
     </div>
+    <div class="search-results" id="searchResults" aria-label="Search actions" hidden>
+      <button class="search-result" id="txSearchResult" type="button" data-action="tx">
+        <span class="search-result-icon" aria-hidden="true">TX</span>
+        <span class="search-result-label"><b>TX Explorer</b><small>Open transaction explorer</small></span>
+        <span class="search-result-arrow" aria-hidden="true">↗</span>
+      </button>
+    </div>
 
     <!-- ===== Square tile options (shown when an arc icon is tapped) ===== -->
     <section class="tile-panel" id="tilePanel" aria-label="Options" hidden></section>

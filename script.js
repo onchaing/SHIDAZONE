@@ -152,6 +152,32 @@ moreToggle.addEventListener("keydown", (e) => {
 
 /* ---------- Search: Ctrl/Cmd + K (and the top search icon) focuses the bar ---------- */
 const searchInput = document.getElementById("searchInput");
+const searchResults = document.getElementById("searchResults");
+const txSearchTerms = ["tx", "transaction", "transactions", "explorer"];
+
+function updateSearchResults() {
+  const query = searchInput.value.trim().toLowerCase();
+  const showTxExplorer = query.length >= 2 &&
+    txSearchTerms.some((term) => term.includes(query) || query.includes(term));
+  searchResults.hidden = !query || !showTxExplorer;
+}
+
+searchInput.addEventListener("input", updateSearchResults);
+searchInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !searchResults.hidden) {
+    event.preventDefault();
+    document.getElementById("txSearchResult").click();
+  }
+  if (event.key === "Escape") {
+    searchInput.value = "";
+    updateSearchResults();
+    searchInput.blur();
+  }
+});
+document.getElementById("txSearchResult").addEventListener("click", () => {
+  searchResults.hidden = true;
+  searchInput.value = "";
+});
 
 document.addEventListener("keydown", (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
