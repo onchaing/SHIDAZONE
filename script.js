@@ -2,39 +2,42 @@
    SHIDAZONE — homepage interactions (vanilla JS, no build step)
 
    TODO for the next steps:
-   - Add named entries for the remaining networks in the "+12" placeholder.
    - Wire the [data-action] buttons to their pages:
      swap / staking / bridge / defi / tx / community / ai / chart ...
    ============================================================ */
 
 /* ---------- Network metadata and public data sources ---------- */
 const NETWORKS = {
-  eth:   { name: "Ethereum",  coingeckoId: "ethereum", llamaChain: "Ethereum", rpc: "https://ethereum-rpc.publicnode.com", rpcType: "evm", explorer: "https://etherscan.io/tx/", ticker: "ETH" },
-  avax:  { name: "Avalanche", coingeckoId: "avalanche-2", llamaChain: "Avalanche", rpc: "https://avalanche-c-chain-rpc.publicnode.com", rpcType: "evm", explorer: "https://snowtrace.io/tx/", ticker: "AVAX" },
-  shido: { name: "Shido", coingeckoId: "shido", llamaChain: "Shido", rpc: "https://evm.shidoscan.net", rpcType: "evm", chainId: "0x2330", activityApi: "https://shidoscan.net/api/v2/transactions?filter=validated", explorer: "https://shidoscan.net/tx/", ticker: "SHIDO" },
-  pol:   { name: "Polygon", coingeckoId: "polygon-ecosystem-token", llamaChain: "Polygon", rpc: "https://polygon-bor-rpc.publicnode.com", rpcType: "evm", explorer: "https://polygonscan.com/tx/", ticker: "POL" },
-  /* extra networks shown in the expanded strip (4th circle) */
-  bnb:   { name: "BNB Chain", coingeckoId: "binancecoin", llamaChain: "BSC", rpc: "https://bsc-rpc.publicnode.com", rpcType: "evm", explorer: "https://bscscan.com/tx/", ticker: "BNB" },
-  sol:   { name: "Solana",    coingeckoId: "solana", llamaChain: "Solana", rpc: "https://solana-rpc.publicnode.com", rpcType: "solana", explorer: "https://explorer.solana.com/tx/", ticker: "SOL" },
-  arb:   { name: "Arbitrum",  coingeckoId: "arbitrum", llamaChain: "Arbitrum", rpc: "https://arbitrum-one-rpc.publicnode.com", rpcType: "evm", explorer: "https://arbiscan.io/tx/", ticker: "ETH" },
+  eth: { name: "Ethereum", coingeckoId: "ethereum", llamaChain: "Ethereum", rpc: "https://ethereum-rpc.publicnode.com", rpcType: "evm", chainId: "0x1", tokenApi: "https://eth.blockscout.com/api/v2/addresses/{address}/token-balances", explorer: "https://etherscan.io/tx/", ticker: "ETH", decimals: 18 },
+  shido: { name: "Shido", coingeckoId: "shido-2", llamaChain: "Shido", rpc: "https://evm.shidoscan.net", rpcType: "evm", chainId: "0x2330", activityApi: "https://shidoscan.net/api/v2/transactions?filter=validated", tokenApi: "https://shidoscan.net/api/v2/addresses/{address}/token-balances", explorer: "https://shidoscan.net/tx/", ticker: "SHIDO", decimals: 18 },
+  bnb: { name: "BNB Chain", coingeckoId: "binancecoin", llamaChain: "BSC", rpc: "https://bsc-rpc.publicnode.com", rpcType: "evm", chainId: "0x38", explorer: "https://bscscan.com/tx/", ticker: "BNB", decimals: 18 },
+  pol: { name: "Polygon", coingeckoId: "polygon-ecosystem-token", llamaChain: "Polygon", rpc: "https://polygon-bor-rpc.publicnode.com", rpcType: "evm", chainId: "0x89", tokenApi: "https://polygon.blockscout.com/api/v2/addresses/{address}/token-balances", explorer: "https://polygonscan.com/tx/", ticker: "POL", decimals: 18 },
+  arb: { name: "Arbitrum", coingeckoId: "ethereum", llamaChain: "Arbitrum", rpc: "https://arbitrum-one-rpc.publicnode.com", rpcType: "evm", chainId: "0xa4b1", tokenApi: "https://arbitrum.blockscout.com/api/v2/addresses/{address}/token-balances", explorer: "https://arbiscan.io/tx/", ticker: "ETH", decimals: 18 },
+  op: { name: "Optimism", coingeckoId: "ethereum", llamaChain: "Optimism", rpc: "https://optimism-rpc.publicnode.com", rpcType: "evm", chainId: "0xa", tokenApi: "https://optimism.blockscout.com/api/v2/addresses/{address}/token-balances", explorer: "https://optimistic.etherscan.io/tx/", ticker: "ETH", decimals: 18 },
+  sol: { name: "Solana", coingeckoId: "solana", llamaChain: "Solana", rpc: "https://solana-rpc.publicnode.com", rpcType: "solana", explorer: "https://explorer.solana.com/tx/", ticker: "SOL", decimals: 9 },
+  robinhood: { name: "Robinhood Chain", coingeckoId: "ethereum", llamaChain: "Robinhood Chain", rpc: "https://robinhood-rpc.publicnode.com", rpcType: "evm", chainId: "0x1237", tokenApi: "https://robinhoodchain.blockscout.com/api/v2/addresses/{address}/token-balances", explorer: "https://robinhoodchain.blockscout.com/tx/", ticker: "ETH", decimals: 18 },
+  btc: { name: "Bitcoin", coingeckoId: "bitcoin", rpc: "https://blockstream.info/api", rpcType: "bitcoin", explorer: "https://mempool.space/tx/", ticker: "BTC", decimals: 8 },
 };
 
 
 /* Chart colors; live price series are loaded with the market data. */
 const NETWORK_CHARTS = {
   eth: { color: "#627EEA" },
-  avax: { color: "#E84142" },
   shido: { color: "#7C5CFF" },
   pol: { color: "#8247E5" },
   bnb: { color: "#B8860B" },
   sol: { color: "#0F9D6E" },
   arb: { color: "#3B5BFF" },
+  op: { color: "#FF0420" },
+  robinhood: { color: "#00C805" },
+  btc: { color: "#F7931A" },
 };
 
 let selectedNetwork = "eth";
-const MARKET_DATA = {};
+const MARKET_DATA = { shido: { price: 0.00005, priceEstimate: true } };
 const marketStatus = document.getElementById("marketStatus");
 let marketRequestInFlight = false;
+let marketStatusTimer = null;
 const txPanel = document.getElementById("txPanel");
 const txNetworkSelect = document.getElementById("txNetwork");
 const txStatus = document.getElementById("txStatus");
@@ -80,7 +83,7 @@ function renderStats(id) {
   document.getElementById("statPrice").textContent = formatUsd(data.price);
   document.getElementById("statChange").textContent = Number.isFinite(change)
     ? (change >= 0 ? "▲ " : "▼ ") + Math.abs(change).toFixed(2) + "% · 24h"
-    : "24h change unavailable";
+    : data.priceEstimate ? "Approx. native price" : "24h change unavailable";
   document.getElementById("statChange").style.color =
     Number.isFinite(change) && change < 0 ? "#E5484D" : "";
   document.getElementById("statTvl").textContent = formatCompactUsd(data.tvl);
@@ -94,23 +97,36 @@ async function fetchJson(url, signal) {
   return response.json();
 }
 
+function showMarketStatus(message, duration) {
+  marketStatus.textContent = message;
+  marketStatus.hidden = false;
+  if (marketStatusTimer) clearTimeout(marketStatusTimer);
+  if (duration) {
+    marketStatusTimer = setTimeout(() => {
+      marketStatus.hidden = true;
+      marketStatusTimer = null;
+    }, duration);
+  }
+}
+
 async function refreshMarketData() {
   if (marketRequestInFlight) return;
   marketRequestInFlight = true;
-  marketStatus.textContent = "Refreshing live market data…";
+  showMarketStatus("Refreshing live data…");
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
   const marketIds = Object.keys(NETWORKS)
     .map((id) => NETWORKS[id].coingeckoId)
-    .filter((id) => id !== "shido")
-    .join(",");
+    .filter((id) => id !== "shido-2");
+  const uniqueMarketIds = Array.from(new Set(marketIds));
+  const marketIdQuery = uniqueMarketIds.join(",");
   const baseUrl = "https://api.coingecko.com/api/v3/";
 
   try {
     const results = await Promise.allSettled([
-      fetchJson(baseUrl + "coins/markets?vs_currency=usd&ids=" + marketIds +
+      fetchJson(baseUrl + "coins/markets?vs_currency=usd&ids=" + marketIdQuery +
         "&price_change_percentage=24h&sparkline=true", controller.signal),
-      fetchJson(baseUrl + "simple/price?ids=shido&vs_currencies=usd&include_24hr_change=true&include_market_cap=true&include_24hr_vol=true", controller.signal),
+      fetchJson(baseUrl + "simple/price?ids=shido-2&vs_currencies=usd&include_24hr_change=true&include_market_cap=true&include_24hr_vol=true", controller.signal),
       fetchJson("https://api.llama.fi/v2/chains", controller.signal),
     ]);
 
@@ -132,20 +148,21 @@ async function refreshMarketData() {
       });
       if (marketRows.length) updatedSources++;
       else failedSources++;
-      if (marketRows.length && marketRows.length < marketIds.split(",").length) failedSources++;
+      if (marketRows.length && marketRows.length < uniqueMarketIds.length) failedSources++;
     } else {
       failedSources++;
       console.error("[SHIDAZONE] CoinGecko market data failed:", results[0].reason);
     }
 
     if (results[1].status === "fulfilled") {
-      const row = results[1].value.shido;
+      const row = results[1].value["shido-2"];
       if (row) {
         MARKET_DATA.shido = Object.assign({}, MARKET_DATA.shido, {
           price: row.usd,
           change: row.usd_24h_change,
           marketCap: row.usd_market_cap,
           volume: row.usd_24h_vol,
+          priceEstimate: false,
         });
         updatedSources++;
       } else {
@@ -159,7 +176,8 @@ async function refreshMarketData() {
     if (results[2].status === "fulfilled") {
       const chains = results[2].value;
       let updatedChains = 0;
-      Object.keys(NETWORKS).forEach((id) => {
+      const tvlNetworks = Object.keys(NETWORKS).filter((id) => NETWORKS[id].llamaChain);
+      tvlNetworks.forEach((id) => {
         const row = chains.find((chain) => chain.name === NETWORKS[id].llamaChain);
         if (row && Number.isFinite(row.tvl)) {
           MARKET_DATA[id] = Object.assign({}, MARKET_DATA[id], { tvl: row.tvl });
@@ -168,7 +186,7 @@ async function refreshMarketData() {
       });
       if (updatedChains) updatedSources++;
       else failedSources++;
-      if (updatedChains && updatedChains < Object.keys(NETWORKS).length) failedSources++;
+      if (updatedChains && updatedChains < tvlNetworks.length) failedSources++;
     } else {
       failedSources++;
       console.error("[SHIDAZONE] DeFiLlama TVL data failed:", results[2].reason);
@@ -177,16 +195,13 @@ async function refreshMarketData() {
     renderStats(selectedNetwork);
     if (!chartPanel.hidden) drawChart();
     if (updatedSources) {
-      const updatedAt = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-      marketStatus.textContent = failedSources
-        ? "Partial live data · Updated " + updatedAt
-        : "Live data · Updated " + updatedAt + " · CoinGecko / DeFiLlama";
+      showMarketStatus(failedSources ? "Some live data is unavailable" : "Live data updated", 1800);
     } else {
-      marketStatus.textContent = "Live market data unavailable · Retrying";
+      showMarketStatus("Live data unavailable", 2500);
     }
   } catch (error) {
     console.error("[SHIDAZONE] market data refresh failed:", error);
-    marketStatus.textContent = "Live market data unavailable · Retrying";
+    showMarketStatus("Live data unavailable", 2500);
   } finally {
     clearTimeout(timeout);
     marketRequestInFlight = false;
@@ -201,6 +216,7 @@ let rpcRequestId = 0;
 async function checkRpc(id) {
   const n = NETWORKS[id];
   const requestId = ++rpcRequestId;
+  const endpointLabel = n.rpcType === "bitcoin" ? " API" : " RPC";
   rpcDot.className = "rpc-dot";
   rpcCopy.hidden = !n.rpc;
 
@@ -212,36 +228,41 @@ async function checkRpc(id) {
   }
 
   rpcDot.classList.add("is-pending");
-  rpcName.textContent = n.name + " RPC · Checking";
-  rpcCopy.setAttribute("aria-label", "Copy " + n.name + " RPC endpoint");
-
-  const body = n.rpcType === "solana"
-    ? { jsonrpc: "2.0", id: 1, method: "getHealth" }
-    : { jsonrpc: "2.0", id: 1, method: "eth_chainId", params: [] };
+  rpcName.textContent = n.name + endpointLabel + " · Checking";
+  rpcCopy.setAttribute("aria-label", "Copy " + n.name + endpointLabel + " endpoint");
 
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 8000);
-    const response = await fetch(n.rpc, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
+    const response = n.rpcType === "bitcoin"
+      ? await fetch(n.rpc + "/blocks/tip/height", { signal: controller.signal })
+      : await fetch(n.rpc, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(n.rpcType === "solana"
+          ? { jsonrpc: "2.0", id: 1, method: "getHealth" }
+          : { jsonrpc: "2.0", id: 1, method: "eth_chainId", params: [] }),
+        signal: controller.signal,
+      });
     clearTimeout(timeout);
     if (!response.ok) throw new Error("RPC returned " + response.status);
-    const payload = await response.json();
+    const payload = n.rpcType === "bitcoin"
+      ? { result: await response.text() }
+      : await response.json();
     if (requestId !== rpcRequestId) return;
     if (payload.error) throw new Error(payload.error.message || "RPC error");
+    if (n.rpcType === "bitcoin" && !/^\d+$/.test(payload.result)) {
+      throw new Error("Bitcoin API returned an invalid tip height");
+    }
     if (n.chainId && (typeof payload.result !== "string" || payload.result.toLowerCase() !== n.chainId)) {
       throw new Error("RPC returned an unexpected chain ID");
     }
     rpcDot.className = "rpc-dot is-connected";
-    rpcName.textContent = n.name + " RPC · Connected";
+    rpcName.textContent = n.name + endpointLabel + " · Connected";
   } catch (error) {
     if (requestId !== rpcRequestId) return;
     rpcDot.className = "rpc-dot is-error";
-    rpcName.textContent = n.name + " RPC · Unavailable";
+    rpcName.textContent = n.name + endpointLabel + " · Unavailable";
   }
 }
 
@@ -340,6 +361,25 @@ function formatBlockNumber(value) {
 }
 
 async function loadTransactionDetails(hash, signal) {
+  if (/^[0-9a-f]{64}$/i.test(hash)) {
+    const network = NETWORKS.btc;
+    const tx = await fetchJson(network.rpc + "/tx/" + encodeURIComponent(hash), signal);
+    const status = tx.status && tx.status.confirmed ? "Confirmed" : "Unconfirmed";
+    const firstInput = tx.vin && tx.vin.find((input) => input.prevout && input.prevout.scriptpubkey_address);
+    const firstOutput = tx.vout && tx.vout.find((output) => output.scriptpubkey_address);
+    const fields = [
+      ["Transaction", hash],
+      ["Status", status],
+      ["Block", tx.status && tx.status.block_height ? tx.status.block_height.toLocaleString() : "Pending"],
+      ["From", firstInput ? firstInput.prevout.scriptpubkey_address : "Unavailable"],
+      ["To", firstOutput ? firstOutput.scriptpubkey_address : "Unavailable"],
+      ["Value", nativeValue("0x" + (tx.vout || []).reduce((sum, output) => sum + BigInt(output.value || 0), 0n).toString(16), 8, network.ticker)],
+      ["Fee", nativeValue("0x" + BigInt(tx.fee || 0).toString(16), 8, network.ticker)],
+      ["Time", tx.status && tx.status.block_time ? new Date(tx.status.block_time * 1000).toLocaleString() : "Unavailable"],
+    ];
+    return { found: true, id: "btc", network, fields };
+  }
+
   const isSolana = /^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(hash);
   if (isSolana) {
     const network = NETWORKS.sol;
@@ -462,7 +502,26 @@ async function loadTransactions() {
 
     let transactions;
     let blockLabel;
-    if (network.activityApi) {
+    if (network.rpcType === "bitcoin") {
+      const hashes = await fetchJson(network.rpc + "/mempool/recent", controller.signal);
+      if (!Array.isArray(hashes)) throw new Error("Bitcoin transaction feed is unavailable");
+      const recent = await Promise.all(hashes.slice(0, 8).map(async (entry) => {
+        const hash = entry.txid;
+        if (!/^[0-9a-f]{64}$/i.test(hash || "")) return null;
+        const tx = await fetchJson(network.rpc + "/tx/" + encodeURIComponent(hash), controller.signal);
+        const from = tx.vin && tx.vin.find((input) => input.prevout && input.prevout.scriptpubkey_address);
+        const to = tx.vout && tx.vout.find((output) => output.scriptpubkey_address);
+        const value = (tx.vout || []).reduce((sum, output) => sum + BigInt(output.value || 0), 0n);
+        return {
+          hash: hash,
+          from: from && from.prevout.scriptpubkey_address,
+          to: to && to.scriptpubkey_address,
+          value: nativeValue("0x" + value.toString(16), 8, network.ticker),
+        };
+      })).then((items) => items.filter(Boolean));
+      blockLabel = "Mempool";
+      transactions = recent;
+    } else if (network.activityApi) {
       const feed = await fetchJson(network.activityApi, controller.signal);
       if (!Array.isArray(feed.items)) throw new Error("Transaction feed is unavailable");
       blockLabel = "Latest indexed activity";
@@ -546,6 +605,411 @@ rpcCopy.addEventListener("click", async () => {
   }
 });
 
+/* ---------- Read-only wallet balances ---------- */
+const walletPanel = document.getElementById("walletPanel");
+const walletStatus = document.getElementById("walletStatus");
+const walletAddresses = document.getElementById("walletAddresses");
+const nativeBalances = document.getElementById("nativeBalances");
+const tokenBalances = document.getElementById("tokenBalances");
+const tokenAddressInput = document.getElementById("tokenAddress");
+const tokenNetworkLabel = document.getElementById("tokenNetworkLabel");
+const walletConnections = { evm: "", sol: "", btc: "" };
+let walletBalanceRequestId = 0;
+let walletBalanceController = null;
+let walletEvmEventsAttached = false;
+let walletSolanaEventsAttached = false;
+let walletBitcoinEventsAttached = false;
+const tokenWatchlistKey = "sz-token-watchlist";
+const solanaTokenPrograms = [
+  "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+  "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+];
+
+function connectedWalletCount() {
+  return Object.values(walletConnections).filter(Boolean).length;
+}
+
+function renderWalletAddresses() {
+  walletAddresses.replaceChildren();
+  [
+    ["EVM", walletConnections.evm],
+    ["Solana", walletConnections.sol],
+    ["Bitcoin", walletConnections.btc],
+  ].forEach(([name, address]) => {
+    if (!address) return;
+    const row = document.createElement("div");
+    row.className = "wallet-address";
+    const label = document.createElement("b");
+    label.textContent = name;
+    const value = document.createElement("span");
+    value.textContent = address;
+    row.append(label, value);
+    walletAddresses.appendChild(row);
+  });
+}
+
+function renderWalletRows(target, rows, emptyMessage) {
+  target.replaceChildren();
+  if (!rows.length) {
+    const empty = document.createElement("p");
+    empty.className = "wallet-empty";
+    empty.textContent = emptyMessage;
+    target.appendChild(empty);
+    return;
+  }
+  rows.forEach((item) => {
+    const row = document.createElement("div");
+    row.className = "wallet-balance-row";
+    const label = document.createElement("span");
+    label.className = "wallet-balance-label";
+    label.textContent = item.label;
+    const amount = document.createElement("span");
+    amount.className = "wallet-balance-amount";
+    amount.textContent = item.amount;
+    row.append(label, amount);
+    target.appendChild(row);
+  });
+}
+
+function getTokenWatchlist() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(tokenWatchlistKey) || "{}");
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) return {};
+    return saved;
+  } catch (error) {
+    console.error("[SHIDAZONE] token watchlist could not be read:", error);
+    return {};
+  }
+}
+
+function formatTokenAmount(rawValue, decimals, ticker) {
+  if (!Number.isInteger(decimals) || decimals < 0 || decimals > 36) {
+    throw new Error("Token decimals are invalid");
+  }
+  const raw = BigInt(rawValue);
+  const unit = 10n ** BigInt(decimals);
+  const whole = raw / unit;
+  const fraction = (raw % unit).toString().padStart(decimals, "0").slice(0, 8).replace(/0+$/, "");
+  return (fraction ? whole.toString() + "." + fraction : whole.toString()) + " " + ticker;
+}
+
+function decodeTokenSymbol(encoded) {
+  if (typeof encoded !== "string" || !/^0x[0-9a-f]*$/i.test(encoded)) return "";
+  const data = encoded.slice(2);
+  if (data.length < 64) return "";
+  let start = 0;
+  let length = 32;
+  try {
+    const offset = Number(BigInt("0x" + data.slice(0, 64))) * 2;
+    if (Number.isSafeInteger(offset) && offset + 64 <= data.length) {
+      const dynamicLength = Number(BigInt("0x" + data.slice(offset, offset + 64)));
+      if (Number.isSafeInteger(dynamicLength) && dynamicLength >= 0 && offset + 64 + dynamicLength * 2 <= data.length) {
+        start = offset + 64;
+        length = dynamicLength;
+      }
+    }
+  } catch (error) {
+    start = 0;
+  }
+  const bytes = new Uint8Array(length);
+  for (let i = 0; i < length; i++) bytes[i] = parseInt(data.slice(start + i * 2, start + i * 2 + 2), 16);
+  return new TextDecoder().decode(bytes).replace(/\0/g, "").trim();
+}
+
+async function readErc20Balance(network, tokenAddress, owner, signal) {
+  const ownerWord = owner.slice(2).toLowerCase().padStart(64, "0");
+  const balanceHex = await rpcRequest(network, "eth_call", [
+    { to: tokenAddress, data: "0x70a08231" + ownerWord },
+    "latest",
+  ], signal);
+  if (!/^0x[0-9a-f]+$/i.test(balanceHex || "")) throw new Error("Token balance response is invalid");
+  const [decimalsHex, symbolHex] = await Promise.all([
+    rpcRequest(network, "eth_call", [{ to: tokenAddress, data: "0x313ce567" }, "latest"], signal),
+    rpcRequest(network, "eth_call", [{ to: tokenAddress, data: "0x95d89b41" }, "latest"], signal)
+      .catch(() => ""),
+  ]);
+  if (!/^0x[0-9a-f]+$/i.test(decimalsHex || "")) throw new Error("Token decimals are unavailable");
+  const decimals = Number(BigInt(decimalsHex));
+  const symbol = decodeTokenSymbol(symbolHex) || shortValue(tokenAddress);
+  return {
+    label: network.name + " · " + symbol,
+    amount: formatTokenAmount(BigInt(balanceHex), decimals, symbol),
+    contract: tokenAddress.toLowerCase(),
+  };
+}
+
+async function readIndexedTokenBalances(network, address, signal) {
+  const url = network.tokenApi.replace("{address}", encodeURIComponent(address));
+  const values = await fetchJson(url, signal);
+  if (!Array.isArray(values)) throw new Error("Token balance index returned an invalid response");
+  return values.filter((item) => {
+    try { return BigInt(item.value || 0) > 0n; } catch (error) { return false; }
+  }).slice(0, 12).map((item) => {
+    const token = item.token || {};
+    const symbol = token.symbol || token.name || shortValue(token.address_hash || "");
+    return {
+      label: network.name + " · " + symbol,
+      amount: formatTokenAmount(item.value, Number(token.decimals), symbol),
+      contract: (token.address_hash || "").toLowerCase(),
+    };
+  });
+}
+
+async function readSolanaTokenBalances(address, signal) {
+  const results = await Promise.allSettled(solanaTokenPrograms.map(async (programId) => {
+    const result = await rpcRequest(NETWORKS.sol, "getTokenAccountsByOwner", [
+      address,
+      { programId: programId },
+      { encoding: "jsonParsed", commitment: "confirmed" },
+    ], signal);
+    if (!result || !Array.isArray(result.value)) throw new Error("Solana token accounts are unavailable");
+    return result.value;
+  }));
+  const accountSets = results.filter((result) => result.status === "fulfilled").map((result) => result.value);
+  if (!accountSets.length) throw results[0].reason;
+  if (accountSets.length < results.length) {
+    console.warn("[SHIDAZONE] Some Solana token programs could not be queried:", results.filter((result) => result.status === "rejected"));
+  }
+  const tokens = new Map();
+  accountSets.flat().forEach((account) => {
+    const info = account.account && account.account.data && account.account.data.parsed &&
+      account.account.data.parsed.info;
+    const amount = info && info.tokenAmount;
+    if (!info || !info.mint || !amount || !amount.amount) return;
+    const existing = tokens.get(info.mint) || { raw: 0n, decimals: Number(amount.decimals) };
+    existing.raw += BigInt(amount.amount);
+    tokens.set(info.mint, existing);
+  });
+  return {
+    items: Array.from(tokens.entries()).filter(([, token]) => token.raw > 0n).map(([mint, token]) => ({
+      label: "Solana · " + shortValue(mint),
+      amount: formatTokenAmount(token.raw, token.decimals, "tokens"),
+      contract: mint,
+    })),
+    partial: accountSets.length < results.length,
+  };
+}
+
+async function refreshWalletBalances() {
+  const requestId = ++walletBalanceRequestId;
+  if (walletBalanceController) walletBalanceController.abort();
+  const controller = new AbortController();
+  walletBalanceController = controller;
+  const timeout = setTimeout(() => controller.abort(), 20000);
+  const errors = [];
+  walletStatus.textContent = connectedWalletCount()
+    ? "Refreshing balances from public read-only sources…"
+    : "Connect EVM, Solana, or Bitcoin wallets to load balances.";
+  tokenNetworkLabel.textContent = "ERC-20 imports apply to " + NETWORKS[selectedNetwork].name + ".";
+
+  try {
+    const nativeRows = await Promise.all(Object.entries(NETWORKS).map(async ([id, network]) => {
+      const walletAddress = network.rpcType === "evm" ? walletConnections.evm
+        : network.rpcType === "solana" ? walletConnections.sol : walletConnections.btc;
+      if (!walletAddress) {
+        const walletType = network.rpcType === "evm" ? "EVM" : network.name;
+        return { label: network.name + " · " + network.ticker, amount: "Connect " + walletType + " wallet" };
+      }
+      try {
+        let rawBalance;
+        if (network.rpcType === "evm") {
+          rawBalance = await rpcRequest(network, "eth_getBalance", [walletAddress, "latest"], controller.signal);
+        } else if (network.rpcType === "solana") {
+          const result = await rpcRequest(network, "getBalance", [walletAddress, { commitment: "confirmed" }], controller.signal);
+          rawBalance = "0x" + BigInt(result.value).toString(16);
+        } else {
+          const summary = await fetchJson(network.rpc + "/address/" + encodeURIComponent(walletAddress), controller.signal);
+          const confirmed = (summary.chain_stats.funded_txo_sum || 0) - (summary.chain_stats.spent_txo_sum || 0);
+          const pending = (summary.mempool_stats.funded_txo_sum || 0) - (summary.mempool_stats.spent_txo_sum || 0);
+          rawBalance = "0x" + BigInt(confirmed + pending).toString(16);
+        }
+        let amount = nativeValue(rawBalance, network.decimals, network.ticker);
+        const nativeAmount = Number(BigInt(rawBalance)) / (10 ** network.decimals);
+        const price = MARKET_DATA[id] && MARKET_DATA[id].price;
+        if (Number.isFinite(price) && Number.isFinite(nativeAmount)) amount += " · " + formatUsd(nativeAmount * price);
+        return { label: network.name + " · " + network.ticker, amount: amount };
+      } catch (error) {
+        console.warn("[SHIDAZONE] native wallet balance unavailable:", id, error);
+        errors.push(network.name + " native balance");
+        return { label: network.name + " · " + network.ticker, amount: "Unavailable" };
+      }
+    }));
+
+    const tokenRows = [];
+    if (walletConnections.evm) {
+      const indexed = await Promise.all(Object.entries(NETWORKS).map(async ([, network]) => {
+        if (network.rpcType !== "evm" || !network.tokenApi) return [];
+        try {
+          return await readIndexedTokenBalances(network, walletConnections.evm, controller.signal);
+        } catch (error) {
+          console.warn("[SHIDAZONE] indexed token balances unavailable:", network.name, error);
+          errors.push(network.name + " token index");
+          return [];
+        }
+      }));
+      indexed.flat().forEach((item) => tokenRows.push(item));
+
+      const watchlist = getTokenWatchlist();
+      const imported = await Promise.all(Object.entries(watchlist).flatMap(([networkId, addresses]) => {
+        const network = NETWORKS[networkId];
+        if (!network || network.rpcType !== "evm" || !Array.isArray(addresses)) return [];
+        return addresses.filter((address) => /^0x[0-9a-f]{40}$/i.test(address)).map(async (address) => {
+          try {
+            return await readErc20Balance(network, address, walletConnections.evm, controller.signal);
+          } catch (error) {
+            console.warn("[SHIDAZONE] imported token balance unavailable:", network.name, address, error);
+            errors.push(network.name + " imported token");
+            return { label: network.name + " · " + shortValue(address), amount: "Unavailable", contract: address.toLowerCase() };
+          }
+        });
+      }));
+      imported.forEach((item) => tokenRows.push(item));
+    }
+    if (walletConnections.sol) {
+      try {
+        const solanaTokens = await readSolanaTokenBalances(walletConnections.sol, controller.signal);
+        tokenRows.push(...solanaTokens.items);
+        if (solanaTokens.partial) errors.push("Solana token index");
+      } catch (error) {
+        console.warn("[SHIDAZONE] Solana token balances unavailable:", error);
+        errors.push("Solana token accounts");
+      }
+    }
+
+    if (requestId !== walletBalanceRequestId) return;
+    renderWalletRows(nativeBalances, nativeRows, "Connect a wallet to view native balances.");
+    const uniqueTokens = new Map();
+    tokenRows.forEach((item) => uniqueTokens.set(item.label + ":" + item.contract, item));
+    renderWalletRows(tokenBalances, Array.from(uniqueTokens.values()),
+      "No indexed or imported token balances were found for connected wallets.");
+    walletStatus.textContent = errors.length
+      ? "Some balances are unavailable: " + errors.slice(0, 3).join(", ") +
+        (errors.length > 3 ? " and " + (errors.length - 3) + " more." : ".")
+      : connectedWalletCount() ? "Balances refreshed from read-only public sources." : "Connect a wallet to view balances.";
+  } catch (error) {
+    if (requestId !== walletBalanceRequestId) return;
+    console.error("[SHIDAZONE] wallet balance refresh failed:", error);
+    walletStatus.textContent = "Balance refresh failed. " + error.message;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function openWalletPanel() {
+  if (!txPanel.hidden) closeTransactions();
+  setCategory(null);
+  setArcOpen(true);
+  walletPanel.hidden = false;
+  refreshWalletBalances();
+}
+
+async function connectEvmWallet() {
+  try {
+    if (!window.ethereum || typeof window.ethereum.request !== "function") {
+      throw new Error("No EVM wallet extension was detected");
+    }
+    const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+    if (!Array.isArray(accounts) || !accounts[0]) throw new Error("The wallet returned no account");
+    walletConnections.evm = accounts[0];
+    renderWalletAddresses();
+    if (!walletEvmEventsAttached && typeof window.ethereum.on === "function") {
+      walletEvmEventsAttached = true;
+      window.ethereum.on("accountsChanged", (nextAccounts) => {
+        walletConnections.evm = nextAccounts && nextAccounts[0] || "";
+        renderWalletAddresses();
+        refreshWalletBalances();
+      });
+    }
+    await refreshWalletBalances();
+  } catch (error) {
+    console.error("[SHIDAZONE] EVM wallet connection failed:", error);
+    walletStatus.textContent = "EVM wallet connection failed: " + error.message;
+  }
+}
+
+async function connectSolanaWallet() {
+  try {
+    const provider = window.phantom && window.phantom.solana || window.solana;
+    if (!provider || typeof provider.connect !== "function") {
+      throw new Error("No Solana wallet extension was detected");
+    }
+    const response = await provider.connect();
+    walletConnections.sol = response.publicKey && response.publicKey.toString() ||
+      provider.publicKey && provider.publicKey.toString() || "";
+    if (!walletConnections.sol) throw new Error("The wallet returned no public key");
+    renderWalletAddresses();
+    if (!walletSolanaEventsAttached && typeof provider.on === "function") {
+      walletSolanaEventsAttached = true;
+      provider.on("accountChanged", (key) => {
+        walletConnections.sol = key && key.toString() || "";
+        renderWalletAddresses();
+        refreshWalletBalances();
+      });
+    }
+    await refreshWalletBalances();
+  } catch (error) {
+    console.error("[SHIDAZONE] Solana wallet connection failed:", error);
+    walletStatus.textContent = "Solana wallet connection failed: " + error.message;
+  }
+}
+
+async function connectBitcoinWallet() {
+  try {
+    if (!window.unisat || typeof window.unisat.requestAccounts !== "function") {
+      throw new Error("No UniSat-compatible Bitcoin wallet was detected");
+    }
+    const accounts = await window.unisat.requestAccounts();
+    if (!Array.isArray(accounts) || !accounts[0]) throw new Error("The wallet returned no address");
+    walletConnections.btc = accounts[0];
+    renderWalletAddresses();
+    if (!walletBitcoinEventsAttached && typeof window.unisat.on === "function") {
+      walletBitcoinEventsAttached = true;
+      window.unisat.on("accountsChanged", (nextAccounts) => {
+        walletConnections.btc = nextAccounts && nextAccounts[0] || "";
+        renderWalletAddresses();
+        refreshWalletBalances();
+      });
+    }
+    await refreshWalletBalances();
+  } catch (error) {
+    console.error("[SHIDAZONE] Bitcoin wallet connection failed:", error);
+    walletStatus.textContent = "Bitcoin wallet connection failed: " + error.message;
+  }
+}
+
+document.getElementById("connectEvm").addEventListener("click", connectEvmWallet);
+document.getElementById("connectSolana").addEventListener("click", connectSolanaWallet);
+document.getElementById("connectBitcoin").addEventListener("click", connectBitcoinWallet);
+document.getElementById("refreshWallet").addEventListener("click", refreshWalletBalances);
+document.getElementById("walletClose").addEventListener("click", () => { walletPanel.hidden = true; });
+document.getElementById("addTokenForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const network = NETWORKS[selectedNetwork];
+  const address = tokenAddressInput.value.trim();
+  if (!network || network.rpcType !== "evm") {
+    walletStatus.textContent = "Select an EVM network before importing an ERC-20 token.";
+    return;
+  }
+  if (!/^0x[0-9a-f]{40}$/i.test(address)) {
+    walletStatus.textContent = "Enter a valid 20-byte EVM token contract address.";
+    return;
+  }
+  const watchlist = getTokenWatchlist();
+  const addresses = Array.isArray(watchlist[selectedNetwork]) ? watchlist[selectedNetwork] : [];
+  if (!addresses.some((item) => item.toLowerCase() === address.toLowerCase())) {
+    addresses.push(address);
+    watchlist[selectedNetwork] = addresses;
+    try {
+      localStorage.setItem(tokenWatchlistKey, JSON.stringify(watchlist));
+    } catch (error) {
+      walletStatus.textContent = "Token could not be saved in this browser: " + error.message;
+      return;
+    }
+  }
+  tokenAddressInput.value = "";
+  refreshWalletBalances();
+});
+
 /* ---------- Select a network: move the tick + update the stats ---------- */
 function selectNetwork(id) {
   if (!NETWORKS[id]) return;
@@ -554,7 +1018,10 @@ function selectNetwork(id) {
     el.classList.toggle("is-selected", el.getAttribute("data-network") === id);
   });
   renderStats(id);
+  document.getElementById("addTokenForm").hidden = NETWORKS[id].rpcType !== "evm";
+  tokenNetworkLabel.textContent = "ERC-20 imports apply to " + NETWORKS[id].name + ".";
   checkRpc(id);
+  if (!walletPanel.hidden) refreshWalletBalances();
   if (!txPanel.hidden) {
     txNetworkSelect.value = id;
     loadTransactions();
@@ -595,7 +1062,8 @@ const txSearchTitle = document.getElementById("txSearchTitle");
 const txSearchHint = document.getElementById("txSearchHint");
 
 function isTransactionHash(query) {
-  return /^0x[0-9a-f]{64}$/i.test(query) || /^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(query);
+  return /^0x[0-9a-f]{64}$/i.test(query) || /^[0-9a-f]{64}$/i.test(query) ||
+    /^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(query);
 }
 
 function updateSearchResults() {
@@ -830,6 +1298,7 @@ function setCategory(category) {
 }
 
 function openTransactions(txHash) {
+  walletPanel.hidden = true;
   searchResults.hidden = true;
   searchInput.value = "";
   activeTxHash = txHash;
@@ -948,9 +1417,8 @@ document.querySelectorAll("[data-category]").forEach((el) => {
    top, then Name and Domain fields, then Wallet / Plans / Portfolio /
    Settings as raised rectangular boxes, with Theme in the bottom-left
    corner and Google in the bottom-right corner.
-   Each control is a placeholder for now — in the next steps we wire
-   each one to its real action (avatar picker, name/domain edit,
-   wallet connect, plans page, portfolio page, settings, theme, sign-in). */
+   The Wallet control opens the read-only balance panel; the other
+   profile actions remain placeholders. */
 const avatarBtn = document.getElementById("avatarBtn");
 const avatarTints = ["", "#EAF0FF", "#EEF6F1", "#FFF4E5", "#F3EEFF"];
 let avatarTintIndex = 0;
@@ -964,6 +1432,10 @@ document.querySelectorAll("[data-profile-action]").forEach((el) => {
   el.addEventListener("click", () => {
     document.querySelectorAll("[data-profile-action]").forEach((x) => x.classList.remove("is-selected"));
     el.classList.add("is-selected");
+    if (el.getAttribute("data-profile-action") === "wallet") {
+      openWalletPanel();
+      return;
+    }
     console.log("[SHIDAZONE] profile:", el.getAttribute("data-profile-action"));
   });
 });
@@ -1038,6 +1510,5 @@ document.querySelectorAll("[data-action]").forEach((el) => {
 
 /* initial state */
 renderStats(selectedNetwork);
-document.getElementById("marketRefresh").addEventListener("click", refreshMarketData);
 refreshMarketData();
-setInterval(refreshMarketData, 60000);
+setInterval(refreshMarketData, 30000);
