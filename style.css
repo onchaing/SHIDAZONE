@@ -279,6 +279,18 @@ button:focus-visible, input:focus-visible {
   font-size: 9px;
   font-weight: 600;
 }
+.market-meta {
+  position: relative; z-index: 2;
+  min-height: 24px;
+  margin: 0 58px;
+  display: flex; align-items: center; justify-content: space-between; gap: 5px;
+  color: var(--faint); font-size: 9px; font-weight: 300;
+}
+.market-meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.market-refresh {
+  flex: none; padding: 3px 6px;
+  color: var(--muted); font-size: 9px; font-weight: 600;
+}
 
 /* ---------- More networks strip (opened from the 4th circle) ---------- */
 .more-networks {
@@ -387,11 +399,14 @@ button:focus-visible, input:focus-visible {
    Search bar above and arc below stay in place. An odd last tile
    spans both columns. */
 .phone.has-bubbles .stats,
+.phone.has-bubbles .rpc-row,
+.phone.has-bubbles .market-meta,
 .phone.has-bubbles .more-networks,
 .phone.has-bubbles .chart-panel,
 .phone.has-bubbles .actions { display: none !important; }
 .phone.show-transactions .stats,
 .phone.show-transactions .rpc-row,
+.phone.show-transactions .market-meta,
 .phone.show-transactions .more-networks,
 .phone.show-transactions .chart-panel,
 .phone.show-transactions .actions,

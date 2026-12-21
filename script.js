@@ -2,41 +2,39 @@
    SHIDAZONE — homepage interactions (vanilla JS, no build step)
 
    TODO for the next steps:
-   - Replace the sample numbers below with real API data.
+   - Add named entries for the remaining networks in the "+12" placeholder.
    - Wire the [data-action] buttons to their pages:
      swap / staking / bridge / defi / tx / community / ai / chart ...
    ============================================================ */
 
-/* ---------- Network data ----------
-   Sample values — replace with live API data later.
-   price / change / tvl / mc / vol are shown in the middle stats.
-   Note: keep numbers as display strings so you control the format. */
+/* ---------- Network metadata and public data sources ---------- */
 const NETWORKS = {
-  eth:   { name: "Ethereum",  rpc: "https://ethereum-rpc.publicnode.com", rpcType: "evm", explorer: "https://etherscan.io/tx/", ticker: "ETH", price: "$3,842", priceDecimals: ".10", change: "▲ 2.4% · 24h",  tvl: "$48.2", tvlSuffix: "B", mc: "$462",  mcSuffix: "B", vol: "$18.4", volSuffix: "B" },
-  avax:  { name: "Avalanche", rpc: "https://avalanche-c-chain-rpc.publicnode.com", rpcType: "evm", explorer: "https://snowtrace.io/tx/", ticker: "AVAX", price: "$41.27", priceDecimals: "",    change: "▲ 1.8% · 24h",  tvl: "$1.24", tvlSuffix: "B", mc: "$17.1", mcSuffix: "B", vol: "$312",  volSuffix: "M" },
-  shido: { name: "Shido",     rpc: null, rpcType: null, price: "$0.8421", priceDecimals: "",   change: "▲ 5.1% · 24h",  tvl: "$128",  tvlSuffix: "M", mc: "$210",  mcSuffix: "M", vol: "$18.6", volSuffix: "M" },
-  pol:   { name: "Polygon",   rpc: "https://polygon-bor-rpc.publicnode.com", rpcType: "evm", explorer: "https://polygonscan.com/tx/", ticker: "POL", price: "$0.5123", priceDecimals: "",   change: "▼ 0.9% · 24h",  tvl: "$1.08", tvlSuffix: "B", mc: "$5.4",  mcSuffix: "B", vol: "$96.2", volSuffix: "M" },
+  eth:   { name: "Ethereum",  coingeckoId: "ethereum", llamaChain: "Ethereum", rpc: "https://ethereum-rpc.publicnode.com", rpcType: "evm", explorer: "https://etherscan.io/tx/", ticker: "ETH" },
+  avax:  { name: "Avalanche", coingeckoId: "avalanche-2", llamaChain: "Avalanche", rpc: "https://avalanche-c-chain-rpc.publicnode.com", rpcType: "evm", explorer: "https://snowtrace.io/tx/", ticker: "AVAX" },
+  shido: { name: "Shido", coingeckoId: "shido", llamaChain: "Shido", rpc: null, rpcType: null, ticker: "SHIDO" },
+  pol:   { name: "Polygon", coingeckoId: "polygon-ecosystem-token", llamaChain: "Polygon", rpc: "https://polygon-bor-rpc.publicnode.com", rpcType: "evm", explorer: "https://polygonscan.com/tx/", ticker: "POL" },
   /* extra networks shown in the expanded strip (4th circle) */
-  bnb:   { name: "BNB Chain", rpc: "https://bsc-rpc.publicnode.com", rpcType: "evm", explorer: "https://bscscan.com/tx/", ticker: "BNB", price: "$692.40", priceDecimals: "",   change: "▲ 0.7% · 24h",  tvl: "$5.62", tvlSuffix: "B", mc: "$99.8", mcSuffix: "B", vol: "$1.42", volSuffix: "B" },
-  sol:   { name: "Solana",    rpc: "https://solana-rpc.publicnode.com", rpcType: "solana", explorer: "https://explorer.solana.com/tx/", ticker: "SOL", price: "$172.85", priceDecimals: "",   change: "▲ 3.3% · 24h",  tvl: "$4.91", tvlSuffix: "B", mc: "$84.6", mcSuffix: "B", vol: "$2.18", volSuffix: "B" },
-  arb:   { name: "Arbitrum",  rpc: "https://arbitrum-one-rpc.publicnode.com", rpcType: "evm", explorer: "https://arbiscan.io/tx/", ticker: "ETH", price: "$0.7841", priceDecimals: "",   change: "▼ 1.2% · 24h",  tvl: "$2.34", tvlSuffix: "B", mc: "$3.9",  mcSuffix: "B", vol: "$284",  volSuffix: "M" },
+  bnb:   { name: "BNB Chain", coingeckoId: "binancecoin", llamaChain: "BSC", rpc: "https://bsc-rpc.publicnode.com", rpcType: "evm", explorer: "https://bscscan.com/tx/", ticker: "BNB" },
+  sol:   { name: "Solana",    coingeckoId: "solana", llamaChain: "Solana", rpc: "https://solana-rpc.publicnode.com", rpcType: "solana", explorer: "https://explorer.solana.com/tx/", ticker: "SOL" },
+  arb:   { name: "Arbitrum",  coingeckoId: "arbitrum", llamaChain: "Arbitrum", rpc: "https://arbitrum-one-rpc.publicnode.com", rpcType: "evm", explorer: "https://arbiscan.io/tx/", ticker: "ETH" },
 };
 
 
-/* Sample 24h price series per network for the chart.
-   Later replace these with real API data — drawChart() only needs
-   an array of numbers per network id. */
+/* Chart colors; live price series are loaded with the market data. */
 const NETWORK_CHARTS = {
-  eth:   { color: "#627EEA", points: [3680,3715,3698,3742,3720,3768,3751,3790,3772,3805,3798,3830,3812,3844,3826,3858,3840,3866,3852,3801,3794,3820,3836,3842] },
-  avax:  { color: "#E84142", points: [39.8,40.1,39.9,40.4,40.2,40.7,40.5,40.9,40.6,41.0,40.8,41.2,41.0,40.7,40.9,41.1,40.9,41.3,41.2,41.0,41.1,41.2,41.2,41.27] },
-  shido: { color: "#7C5CFF", points: [0.790,0.798,0.792,0.805,0.812,0.808,0.818,0.814,0.822,0.830,0.826,0.834,0.828,0.838,0.834,0.842,0.838,0.846,0.840,0.836,0.840,0.842,0.841,0.8421] },
-  pol:   { color: "#8247E5", points: [0.528,0.524,0.526,0.521,0.523,0.519,0.521,0.517,0.519,0.516,0.518,0.515,0.517,0.514,0.516,0.513,0.515,0.512,0.514,0.511,0.513,0.512,0.513,0.5123] },
-  bnb:   { color: "#B8860B", points: [682,686,684,688,691,689,693,690,694,692,695,693,696,694,697,695,698,696,694,693,695,694,695,692.4] },
-  sol:   { color: "#0F9D6E", points: [164,166,165,168,167,170,169,171,170,172,171,173,172,174,173,175,174,176,175,174,175,174,175,172.85] },
-  arb:   { color: "#3B5BFF", points: [0.801,0.797,0.799,0.794,0.796,0.791,0.793,0.789,0.791,0.787,0.789,0.785,0.787,0.784,0.786,0.783,0.785,0.782,0.784,0.781,0.783,0.782,0.783,0.7841] },
+  eth: { color: "#627EEA" },
+  avax: { color: "#E84142" },
+  shido: { color: "#7C5CFF" },
+  pol: { color: "#8247E5" },
+  bnb: { color: "#B8860B" },
+  sol: { color: "#0F9D6E" },
+  arb: { color: "#3B5BFF" },
 };
 
 let selectedNetwork = "eth";
+const MARKET_DATA = {};
+const marketStatus = document.getElementById("marketStatus");
+let marketRequestInFlight = false;
 const txPanel = document.getElementById("txPanel");
 const txNetworkSelect = document.getElementById("txNetwork");
 const txStatus = document.getElementById("txStatus");
@@ -55,17 +53,144 @@ Object.keys(NETWORKS).forEach((id) => {
 });
 
 /* ---------- Show a network's data in the middle stats ---------- */
+function formatUsd(value) {
+  if (!Number.isFinite(value)) return "—";
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumSignificantDigits: 6,
+  }).format(value);
+}
+
+function formatCompactUsd(value) {
+  if (!Number.isFinite(value)) return "—";
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(value);
+}
+
 function renderStats(id) {
   const n = NETWORKS[id];
   if (!n) return;
-  document.getElementById("statPrice").innerHTML =
-    n.price + (n.priceDecimals ? "<small>" + n.priceDecimals + "</small>" : "");
-  document.getElementById("statChange").textContent = n.change;
+  const data = MARKET_DATA[id] || {};
+  const change = data.change;
+  document.getElementById("statPrice").textContent = formatUsd(data.price);
+  document.getElementById("statChange").textContent = Number.isFinite(change)
+    ? (change >= 0 ? "▲ " : "▼ ") + Math.abs(change).toFixed(2) + "% · 24h"
+    : "24h change unavailable";
   document.getElementById("statChange").style.color =
-    n.change.indexOf("▼") === 0 ? "#E5484D" : "";
-  document.getElementById("statTvl").innerHTML = n.tvl + "<small>" + n.tvlSuffix + "</small>";
-  document.getElementById("statMc").innerHTML = n.mc + "<small>" + n.mcSuffix + "</small>";
-  document.getElementById("statVol").innerHTML = n.vol + "<small>" + n.volSuffix + "</small>";
+    Number.isFinite(change) && change < 0 ? "#E5484D" : "";
+  document.getElementById("statTvl").textContent = formatCompactUsd(data.tvl);
+  document.getElementById("statMc").textContent = formatCompactUsd(data.marketCap);
+  document.getElementById("statVol").textContent = formatCompactUsd(data.volume);
+}
+
+async function fetchJson(url, signal) {
+  const response = await fetch(url, { signal: signal });
+  if (!response.ok) throw new Error("Data source returned " + response.status);
+  return response.json();
+}
+
+async function refreshMarketData() {
+  if (marketRequestInFlight) return;
+  marketRequestInFlight = true;
+  marketStatus.textContent = "Refreshing live market data…";
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  const marketIds = Object.keys(NETWORKS)
+    .map((id) => NETWORKS[id].coingeckoId)
+    .filter((id) => id !== "shido")
+    .join(",");
+  const baseUrl = "https://api.coingecko.com/api/v3/";
+
+  try {
+    const results = await Promise.allSettled([
+      fetchJson(baseUrl + "coins/markets?vs_currency=usd&ids=" + marketIds +
+        "&price_change_percentage=24h&sparkline=true", controller.signal),
+      fetchJson(baseUrl + "simple/price?ids=shido&vs_currencies=usd&include_24hr_change=true&include_market_cap=true&include_24hr_vol=true", controller.signal),
+      fetchJson("https://api.llama.fi/v2/chains", controller.signal),
+    ]);
+
+    let updatedSources = 0;
+    let failedSources = 0;
+    if (results[0].status === "fulfilled") {
+      const marketRows = results[0].value;
+      const byId = new Map(marketRows.map((row) => [row.id, row]));
+      Object.keys(NETWORKS).forEach((id) => {
+        const row = byId.get(NETWORKS[id].coingeckoId);
+        if (!row) return;
+        MARKET_DATA[id] = Object.assign({}, MARKET_DATA[id], {
+          price: row.current_price,
+          change: row.price_change_percentage_24h,
+          marketCap: row.market_cap,
+          volume: row.total_volume,
+          sparkline: row.sparkline_in_7d && row.sparkline_in_7d.price,
+        });
+      });
+      if (marketRows.length) updatedSources++;
+      else failedSources++;
+      if (marketRows.length && marketRows.length < marketIds.split(",").length) failedSources++;
+    } else {
+      failedSources++;
+      console.error("[SHIDAZONE] CoinGecko market data failed:", results[0].reason);
+    }
+
+    if (results[1].status === "fulfilled") {
+      const row = results[1].value.shido;
+      if (row) {
+        MARKET_DATA.shido = Object.assign({}, MARKET_DATA.shido, {
+          price: row.usd,
+          change: row.usd_24h_change,
+          marketCap: row.usd_market_cap,
+          volume: row.usd_24h_vol,
+        });
+        updatedSources++;
+      } else {
+        failedSources++;
+      }
+    } else {
+      failedSources++;
+      console.error("[SHIDAZONE] Shido market data failed:", results[1].reason);
+    }
+
+    if (results[2].status === "fulfilled") {
+      const chains = results[2].value;
+      let updatedChains = 0;
+      Object.keys(NETWORKS).forEach((id) => {
+        const row = chains.find((chain) => chain.name === NETWORKS[id].llamaChain);
+        if (row && Number.isFinite(row.tvl)) {
+          MARKET_DATA[id] = Object.assign({}, MARKET_DATA[id], { tvl: row.tvl });
+          updatedChains++;
+        }
+      });
+      if (updatedChains) updatedSources++;
+      else failedSources++;
+      if (updatedChains && updatedChains < Object.keys(NETWORKS).length) failedSources++;
+    } else {
+      failedSources++;
+      console.error("[SHIDAZONE] DeFiLlama TVL data failed:", results[2].reason);
+    }
+
+    renderStats(selectedNetwork);
+    if (!chartPanel.hidden) drawChart();
+    if (updatedSources) {
+      const updatedAt = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      marketStatus.textContent = failedSources
+        ? "Partial live data · Updated " + updatedAt
+        : "Live data · Updated " + updatedAt + " · CoinGecko / DeFiLlama";
+    } else {
+      marketStatus.textContent = "Live market data unavailable · Retrying";
+    }
+  } catch (error) {
+    console.error("[SHIDAZONE] market data refresh failed:", error);
+    marketStatus.textContent = "Live market data unavailable · Retrying";
+  } finally {
+    clearTimeout(timeout);
+    marketRequestInFlight = false;
+  }
 }
 
 const rpcDot = document.getElementById("rpcDot");
@@ -539,10 +664,10 @@ function drawChart() {
   const canvas = document.getElementById("networkChart");
   const data = NETWORK_CHARTS[selectedNetwork] || NETWORK_CHARTS.eth;
   const net = NETWORKS[selectedNetwork];
+  const market = MARKET_DATA[selectedNetwork] || {};
   if (net) {
     document.getElementById("chartTitle").textContent = net.name;
-    document.getElementById("chartPrice").innerHTML =
-      net.price + (net.priceDecimals ? "<small>" + net.priceDecimals + "</small>" : "");
+    document.getElementById("chartPrice").textContent = formatUsd(market.price);
   }
   const rect = canvas.getBoundingClientRect();
   if (rect.width === 0) return;
@@ -554,20 +679,25 @@ function drawChart() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
 
-  const pts = data.points;
-  const min = Math.min.apply(null, pts), max = Math.max.apply(null, pts);
-  const pad = (max - min) * 0.18 || 1;
-  const lo = min - pad, hi = max + pad;
-  const px = (i) => (i / (pts.length - 1)) * (W - 16) + 8;
-  const py = (v) => H - 10 - ((v - lo) / (hi - lo)) * (H - 24);
-
+  const pts = market.sparkline;
   const dark = document.documentElement.dataset.theme === "dark";
-  /* light grid lines */
   ctx.strokeStyle = dark ? "#2A313B" : "#E6E8EC"; ctx.lineWidth = 1;
   for (let g = 1; g <= 3; g++) {
     const y = (H / 4) * g;
     ctx.beginPath(); ctx.moveTo(8, y); ctx.lineTo(W - 8, y); ctx.stroke();
   }
+  if (!Array.isArray(pts) || pts.length < 2) {
+    ctx.fillStyle = dark ? "#7D8794" : "#9AA1AD";
+    ctx.font = "300 11px 'Instrument Sans', sans-serif";
+    ctx.fillText("Live chart data unavailable", 8, H / 2);
+    return;
+  }
+
+  const min = Math.min.apply(null, pts), max = Math.max.apply(null, pts);
+  const pad = (max - min) * 0.18 || 1;
+  const lo = min - pad, hi = max + pad;
+  const px = (i) => (i / (pts.length - 1)) * (W - 16) + 8;
+  const py = (v) => H - 10 - ((v - lo) / (hi - lo)) * (H - 24);
 
   /* filled area */
   const grad = ctx.createLinearGradient(0, 0, 0, H);
@@ -599,8 +729,8 @@ function drawChart() {
   /* min / max labels */
   ctx.fillStyle = dark ? "#7D8794" : "#9AA1AD";
   ctx.font = "300 10px 'Instrument Sans', sans-serif";
-  ctx.fillText(max.toLocaleString("en-US", { maximumFractionDigits: 2 }), 8, 12);
-  ctx.fillText(min.toLocaleString("en-US", { maximumFractionDigits: 2 }), 8, H - 2);
+  ctx.fillText(formatUsd(max), 8, 12);
+  ctx.fillText(formatUsd(min), 8, H - 2);
 }
 
 window.addEventListener("resize", () => { if (!chartPanel.hidden) drawChart(); });
@@ -892,3 +1022,6 @@ document.querySelectorAll("[data-action]").forEach((el) => {
 
 /* initial state */
 renderStats(selectedNetwork);
+document.getElementById("marketRefresh").addEventListener("click", refreshMarketData);
+refreshMarketData();
+setInterval(refreshMarketData, 60000);
