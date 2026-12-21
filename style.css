@@ -390,6 +390,54 @@ button:focus-visible, input:focus-visible {
 .phone.has-bubbles .more-networks,
 .phone.has-bubbles .chart-panel,
 .phone.has-bubbles .actions { display: none !important; }
+.phone.show-transactions .stats,
+.phone.show-transactions .rpc-row,
+.phone.show-transactions .more-networks,
+.phone.show-transactions .chart-panel,
+.phone.show-transactions .actions,
+.phone.show-transactions .tile-panel,
+.phone.show-transactions .profile-panel { display: none !important; }
+
+.tx-panel {
+  position: relative; z-index: 2;
+  margin: 18px auto 0;
+  max-width: 380px;
+  max-height: calc(100dvh - 380px);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px var(--surface-shadow);
+  padding: 14px;
+}
+.tx-panel[hidden] { display: none !important; }
+.tx-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.tx-head h2 { font-size: 15px; font-weight: 600; }
+.tx-head p { margin-top: 3px; color: var(--muted); font-size: 10px; font-weight: 300; }
+.tx-controls { display: flex; gap: 5px; }
+.tx-control {
+  min-height: 30px; padding: 0 9px;
+  border: 1px solid var(--line); border-radius: var(--radius-pill);
+  background: var(--bg); color: var(--ink);
+  font-size: 10px; font-weight: 600;
+}
+.tx-network {
+  width: 100%; height: 38px; margin-top: 12px; padding: 0 10px;
+  border: 1px solid var(--line); border-radius: 11px;
+  background: var(--bg); color: var(--ink); font: inherit; font-size: 12px;
+}
+.tx-status { margin: 10px 2px 6px; color: var(--muted); font-size: 10px; }
+.tx-list { max-height: min(36vh, 300px); overflow-y: auto; }
+.tx-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 48px; padding: 7px 2px; border-top: 1px solid var(--line);
+  color: var(--ink); text-decoration: none;
+}
+.tx-item:hover .tx-hash { text-decoration: underline; }
+.tx-item-main { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.tx-hash { color: var(--accent); font-size: 11px; font-weight: 600; }
+.tx-details { overflow: hidden; color: var(--muted); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.tx-value { flex: none; color: var(--muted); font-size: 10px; }
 
 .tile-panel {
   position: relative; z-index: 2;

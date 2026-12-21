@@ -12,14 +12,14 @@
    price / change / tvl / mc / vol are shown in the middle stats.
    Note: keep numbers as display strings so you control the format. */
 const NETWORKS = {
-  eth:   { name: "Ethereum",  rpc: "https://ethereum-rpc.publicnode.com", rpcType: "evm", price: "$3,842", priceDecimals: ".10", change: "▲ 2.4% · 24h",  tvl: "$48.2", tvlSuffix: "B", mc: "$462",  mcSuffix: "B", vol: "$18.4", volSuffix: "B" },
-  avax:  { name: "Avalanche", rpc: "https://avalanche-c-chain-rpc.publicnode.com", rpcType: "evm", price: "$41.27", priceDecimals: "",    change: "▲ 1.8% · 24h",  tvl: "$1.24", tvlSuffix: "B", mc: "$17.1", mcSuffix: "B", vol: "$312",  volSuffix: "M" },
+  eth:   { name: "Ethereum",  rpc: "https://ethereum-rpc.publicnode.com", rpcType: "evm", explorer: "https://etherscan.io/tx/", ticker: "ETH", price: "$3,842", priceDecimals: ".10", change: "▲ 2.4% · 24h",  tvl: "$48.2", tvlSuffix: "B", mc: "$462",  mcSuffix: "B", vol: "$18.4", volSuffix: "B" },
+  avax:  { name: "Avalanche", rpc: "https://avalanche-c-chain-rpc.publicnode.com", rpcType: "evm", explorer: "https://snowtrace.io/tx/", ticker: "AVAX", price: "$41.27", priceDecimals: "",    change: "▲ 1.8% · 24h",  tvl: "$1.24", tvlSuffix: "B", mc: "$17.1", mcSuffix: "B", vol: "$312",  volSuffix: "M" },
   shido: { name: "Shido",     rpc: null, rpcType: null, price: "$0.8421", priceDecimals: "",   change: "▲ 5.1% · 24h",  tvl: "$128",  tvlSuffix: "M", mc: "$210",  mcSuffix: "M", vol: "$18.6", volSuffix: "M" },
-  pol:   { name: "Polygon",   rpc: "https://polygon-bor-rpc.publicnode.com", rpcType: "evm", price: "$0.5123", priceDecimals: "",   change: "▼ 0.9% · 24h",  tvl: "$1.08", tvlSuffix: "B", mc: "$5.4",  mcSuffix: "B", vol: "$96.2", volSuffix: "M" },
+  pol:   { name: "Polygon",   rpc: "https://polygon-bor-rpc.publicnode.com", rpcType: "evm", explorer: "https://polygonscan.com/tx/", ticker: "POL", price: "$0.5123", priceDecimals: "",   change: "▼ 0.9% · 24h",  tvl: "$1.08", tvlSuffix: "B", mc: "$5.4",  mcSuffix: "B", vol: "$96.2", volSuffix: "M" },
   /* extra networks shown in the expanded strip (4th circle) */
-  bnb:   { name: "BNB Chain", rpc: "https://bsc-rpc.publicnode.com", rpcType: "evm", price: "$692.40", priceDecimals: "",   change: "▲ 0.7% · 24h",  tvl: "$5.62", tvlSuffix: "B", mc: "$99.8", mcSuffix: "B", vol: "$1.42", volSuffix: "B" },
-  sol:   { name: "Solana",    rpc: "https://solana-rpc.publicnode.com", rpcType: "solana", price: "$172.85", priceDecimals: "",   change: "▲ 3.3% · 24h",  tvl: "$4.91", tvlSuffix: "B", mc: "$84.6", mcSuffix: "B", vol: "$2.18", volSuffix: "B" },
-  arb:   { name: "Arbitrum",  rpc: "https://arbitrum-one-rpc.publicnode.com", rpcType: "evm", price: "$0.7841", priceDecimals: "",   change: "▼ 1.2% · 24h",  tvl: "$2.34", tvlSuffix: "B", mc: "$3.9",  mcSuffix: "B", vol: "$284",  volSuffix: "M" },
+  bnb:   { name: "BNB Chain", rpc: "https://bsc-rpc.publicnode.com", rpcType: "evm", explorer: "https://bscscan.com/tx/", ticker: "BNB", price: "$692.40", priceDecimals: "",   change: "▲ 0.7% · 24h",  tvl: "$5.62", tvlSuffix: "B", mc: "$99.8", mcSuffix: "B", vol: "$1.42", volSuffix: "B" },
+  sol:   { name: "Solana",    rpc: "https://solana-rpc.publicnode.com", rpcType: "solana", explorer: "https://explorer.solana.com/tx/", ticker: "SOL", price: "$172.85", priceDecimals: "",   change: "▲ 3.3% · 24h",  tvl: "$4.91", tvlSuffix: "B", mc: "$84.6", mcSuffix: "B", vol: "$2.18", volSuffix: "B" },
+  arb:   { name: "Arbitrum",  rpc: "https://arbitrum-one-rpc.publicnode.com", rpcType: "evm", explorer: "https://arbiscan.io/tx/", ticker: "ETH", price: "$0.7841", priceDecimals: "",   change: "▼ 1.2% · 24h",  tvl: "$2.34", tvlSuffix: "B", mc: "$3.9",  mcSuffix: "B", vol: "$284",  volSuffix: "M" },
 };
 
 
@@ -37,6 +37,20 @@ const NETWORK_CHARTS = {
 };
 
 let selectedNetwork = "eth";
+const txPanel = document.getElementById("txPanel");
+const txNetworkSelect = document.getElementById("txNetwork");
+const txStatus = document.getElementById("txStatus");
+const txList = document.getElementById("txList");
+let txRequestId = 0;
+let txController = null;
+let txRefreshTimer = null;
+
+Object.keys(NETWORKS).forEach((id) => {
+  const option = document.createElement("option");
+  option.value = id;
+  option.textContent = NETWORKS[id].name;
+  txNetworkSelect.appendChild(option);
+});
 
 /* ---------- Show a network's data in the middle stats ---------- */
 function renderStats(id) {
@@ -101,6 +115,144 @@ async function checkRpc(id) {
   }
 }
 
+async function rpcRequest(network, method, params, signal) {
+  const response = await fetch(network.rpc, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: method, params: params }),
+    signal: signal,
+  });
+  if (!response.ok) throw new Error("RPC returned " + response.status);
+  const payload = await response.json();
+  if (payload.error) throw new Error(payload.error.message || "RPC error");
+  return payload.result;
+}
+
+function shortValue(value) {
+  if (!value) return "Contract creation";
+  return value.slice(0, 7) + "…" + value.slice(-5);
+}
+
+function nativeValue(hexValue, decimals, ticker) {
+  try {
+    const raw = BigInt(hexValue || "0x0");
+    const unit = 10n ** BigInt(decimals);
+    const whole = raw / unit;
+    const fraction = (raw % unit).toString().padStart(decimals, "0").slice(0, 4).replace(/0+$/, "");
+    return (fraction ? whole.toString() + "." + fraction : whole.toString()) + " " + ticker;
+  } catch (error) {
+    return "Value unavailable";
+  }
+}
+
+function renderTransactions(network, transactions) {
+  txList.replaceChildren();
+  transactions.forEach((tx) => {
+    const link = document.createElement("a");
+    link.className = "tx-item";
+    link.href = network.explorer + encodeURIComponent(tx.hash);
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+
+    const details = document.createElement("span");
+    details.className = "tx-item-main";
+    const hash = document.createElement("span");
+    hash.className = "tx-hash";
+    hash.textContent = shortValue(tx.hash);
+    const route = document.createElement("span");
+    route.className = "tx-details";
+    route.textContent = shortValue(tx.from) + " → " + shortValue(tx.to);
+    details.append(hash, route);
+
+    const value = document.createElement("span");
+    value.className = "tx-value";
+    value.textContent = tx.value;
+    link.append(details, value);
+    txList.appendChild(link);
+  });
+}
+
+async function loadTransactions() {
+  const networkId = txNetworkSelect.value || selectedNetwork;
+  const network = NETWORKS[networkId];
+  const requestId = ++txRequestId;
+  if (txController) txController.abort();
+  txList.replaceChildren();
+
+  if (!network.rpc || !network.rpcType || !network.explorer) {
+    txStatus.textContent = network.name + " does not have a transaction RPC configured yet.";
+    return;
+  }
+
+  const controller = new AbortController();
+  txController = controller;
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  txStatus.textContent = "Loading latest transactions from " + network.name + "…";
+
+  try {
+    let transactions;
+    let blockLabel;
+    if (network.rpcType === "evm") {
+      const blockNumber = await rpcRequest(network, "eth_blockNumber", [], controller.signal);
+      if (!/^0x[0-9a-f]+$/i.test(blockNumber || "")) throw new Error("Invalid block number");
+      const block = await rpcRequest(network, "eth_getBlockByNumber", [blockNumber, true], controller.signal);
+      if (!block || !Array.isArray(block.transactions)) throw new Error("Latest block is unavailable");
+      blockLabel = "Block " + BigInt(blockNumber).toLocaleString();
+      transactions = block.transactions.slice(-8).reverse().map((tx) => ({
+        hash: tx.hash,
+        from: tx.from,
+        to: tx.to,
+        value: nativeValue(tx.value, 18, network.ticker),
+      }));
+    } else {
+      const slot = await rpcRequest(network, "getSlot", [{ commitment: "confirmed" }], controller.signal);
+      let block = null;
+      let checkedSlot = slot;
+      for (let offset = 0; offset < 8 && (!block || !block.transactions || block.transactions.length === 0); offset++) {
+        checkedSlot = slot - offset;
+        try {
+          block = await rpcRequest(network, "getBlock", [checkedSlot, {
+            commitment: "confirmed",
+            encoding: "json",
+            transactionDetails: "full",
+            rewards: false,
+            maxSupportedTransactionVersion: 1,
+          }], controller.signal);
+        } catch (error) {
+          if (controller.signal.aborted) throw error;
+        }
+      }
+      if (!block || !Array.isArray(block.transactions)) throw new Error("Recent Solana blocks are unavailable");
+      blockLabel = "Slot " + checkedSlot.toLocaleString();
+      transactions = block.transactions.slice(-8).reverse().map((entry) => {
+        const tx = entry.transaction;
+        const message = tx && tx.message;
+        const keys = message && message.accountKeys || [];
+        const address = (key) => typeof key === "string" ? key : key && key.pubkey || "";
+        const fee = entry.meta && entry.meta.fee;
+        return {
+          hash: tx && tx.signatures && tx.signatures[0] || "",
+          from: address(keys[0]),
+          to: address(keys[1]),
+          value: typeof fee === "number" ? nativeValue("0x" + fee.toString(16), 9, network.ticker) + " fee" : network.ticker,
+        };
+      }).filter((tx) => tx.hash);
+    }
+
+    if (requestId !== txRequestId) return;
+    renderTransactions(network, transactions);
+    txStatus.textContent = transactions.length
+      ? network.name + " · " + blockLabel + " · " + transactions.length + " transactions"
+      : network.name + " · " + blockLabel + " · no transactions in this block";
+  } catch (error) {
+    if (requestId !== txRequestId) return;
+    console.error("[SHIDAZONE] transaction load failed:", error);
+    txStatus.textContent = "Could not load live transactions. The public RPC may be unavailable.";
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 rpcCopy.addEventListener("click", async () => {
   const n = NETWORKS[selectedNetwork];
   if (!n.rpc) return;
@@ -122,6 +274,10 @@ function selectNetwork(id) {
   });
   renderStats(id);
   checkRpc(id);
+  if (!txPanel.hidden) {
+    txNetworkSelect.value = id;
+    loadTransactions();
+  }
   if (!document.getElementById("chartPanel").hidden) drawChart();
 }
 
@@ -374,8 +530,37 @@ function setCategory(category) {
   phoneEl.classList.add("has-bubbles");
 }
 
+function openTransactions() {
+  searchResults.hidden = true;
+  searchInput.value = "";
+  setCategory(null);
+  setArcOpen(true);
+  phoneEl.classList.add("show-transactions");
+  txPanel.hidden = false;
+  txNetworkSelect.value = selectedNetwork;
+  loadTransactions();
+  if (txRefreshTimer) clearInterval(txRefreshTimer);
+  txRefreshTimer = setInterval(loadTransactions, 15000);
+}
+
+function closeTransactions() {
+  txPanel.hidden = true;
+  phoneEl.classList.remove("show-transactions");
+  if (txRefreshTimer) {
+    clearInterval(txRefreshTimer);
+    txRefreshTimer = null;
+  }
+  if (txController) txController.abort();
+  txRequestId++;
+}
+
+txNetworkSelect.addEventListener("change", () => selectNetwork(txNetworkSelect.value));
+document.getElementById("txRefresh").addEventListener("click", loadTransactions);
+document.getElementById("txClose").addEventListener("click", closeTransactions);
+
 document.querySelectorAll("[data-category]").forEach((el) => {
   el.addEventListener("click", () => {
+    if (phoneEl.classList.contains("show-transactions")) closeTransactions();
     const cat = el.getAttribute("data-category");
     setCategory(activeCategory === cat ? null : cat);
   });
@@ -541,7 +726,12 @@ liteBtn.addEventListener("click", () => setMode("lite"));
    e.g. window.location.href = "/swap";  (or your router / API calls) */
 document.querySelectorAll("[data-action]").forEach((el) => {
   el.addEventListener("click", () => {
-    console.log("[SHIDAZONE] action:", el.getAttribute("data-action"));
+    const action = el.getAttribute("data-action");
+    if (action === "tx") {
+      openTransactions();
+      return;
+    }
+    console.log("[SHIDAZONE] action:", action);
   });
 });
 

@@ -66,6 +66,22 @@
         <span class="search-result-arrow" aria-hidden="true">↗</span>
       </button>
     </div>
+    <section class="tx-panel" id="txPanel" aria-label="Live transactions" hidden>
+      <header class="tx-head">
+        <div>
+          <h2>Live transactions</h2>
+          <p>Latest confirmed on-chain activity</p>
+        </div>
+        <div class="tx-controls">
+          <button class="tx-control" id="txRefresh" type="button">Refresh</button>
+          <button class="tx-control" id="txClose" type="button">Close</button>
+        </div>
+      </header>
+      <label class="sr-only" for="txNetwork">Transaction network</label>
+      <select class="tx-network" id="txNetwork"></select>
+      <p class="tx-status" id="txStatus" role="status" aria-live="polite">Choose a network to load transactions.</p>
+      <div class="tx-list" id="txList"></div>
+    </section>
 
     <!-- ===== Square tile options (shown when an arc icon is tapped) ===== -->
     <section class="tile-panel" id="tilePanel" aria-label="Options" hidden></section>
