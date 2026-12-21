@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SHIDAZONE — Explore 18 chains</title>
-  <meta name="description" content="SHIDAZONE — one home for DeFi across 18 chains." />
+  <title>SHIDAZONE — Explore 9 networks</title>
+  <meta name="description" content="SHIDAZONE — one home for DeFi across 9 supported networks." />
   <!--
     SHIDAZONE homepage (v1)
     Structure:
@@ -49,14 +49,14 @@
         </span>
         <h1><b>SHIDA</b><span class="thin">ZONE</span></h1>
       </div>
-      <p class="subtitle">Explore <b>18 chains</b> <span class="dot">·</span> one home for DeFi</p>
+      <p class="subtitle">Explore <b>9 supported networks</b> <span class="dot">·</span> one home for DeFi</p>
     </section>
 
     <!-- ===== Search ===== -->
     <div class="searchbar">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <label class="sr-only" for="searchInput">Search token, chain, TX</label>
-      <input id="searchInput" type="search" placeholder="Search token, chain, TX…" autocomplete="off" />
+      <label class="sr-only" for="searchInput">Search token, chain, TX, or wallet address</label>
+      <input id="searchInput" type="search" placeholder="Search token, chain, TX, or wallet address…" autocomplete="off" />
       <kbd class="kbd">⌘ K</kbd>
     </div>
     <div class="search-results" id="searchResults" aria-label="Search actions" hidden>
@@ -65,12 +65,17 @@
         <span class="search-result-label"><b id="txSearchTitle">TX Explorer</b><small id="txSearchHint">Open transaction explorer</small></span>
         <span class="search-result-arrow" aria-hidden="true">↗</span>
       </button>
+      <button class="search-result" id="walletSearchResult" type="button" hidden>
+        <span class="search-result-icon" aria-hidden="true">W</span>
+        <span class="search-result-label"><b id="walletSearchTitle">View wallet balance</b><small id="walletSearchHint">Look up this public address</small></span>
+        <span class="search-result-arrow" aria-hidden="true">↗</span>
+      </button>
     </div>
     <section class="tx-panel" id="txPanel" aria-label="Live transactions" hidden>
       <header class="tx-head">
         <div>
           <h2>Live transactions</h2>
-          <p>Latest confirmed on-chain activity</p>
+          <p>Latest on-chain activity for the selected network</p>
         </div>
         <div class="tx-controls">
           <button class="tx-control" id="txRefresh" type="button">Refresh</button>
@@ -132,10 +137,48 @@
       </div>
     </section>
 
+    <section class="wallet-panel" id="walletPanel" aria-label="Wallet balances" hidden>
+      <header class="wallet-head">
+        <div>
+          <h2>Wallet balances</h2>
+          <p>Detected wallets load live account balances across supported networks.</p>
+        </div>
+        <button class="tx-control" id="walletClose" type="button">Close</button>
+      </header>
+      <p class="wallet-detection" id="walletDetectionStatus" role="status" aria-live="polite">Detecting installed wallets…</p>
+      <div class="wallet-provider-list" id="walletProviderList"></div>
+      <form class="wallet-address-search" id="walletLookupForm">
+        <label class="sr-only" for="walletLookupInput">Public wallet address</label>
+        <input id="walletLookupInput" type="text" inputmode="text" autocomplete="off" placeholder="Paste EVM, Solana, or Bitcoin address" />
+        <button class="wallet-connect" type="submit">Search</button>
+        <button class="wallet-connect" id="clearWalletSearch" type="button">Clear</button>
+      </form>
+      <p class="wallet-help">Address lookups use public blockchain data; no extension is required. Ambiguous Base58 addresses are checked on both Solana and Bitcoin.</p>
+      <div class="wallet-connectors">
+        <button class="wallet-connect" id="connectEvm" type="button">Connect EVM wallet</button>
+        <button class="wallet-connect" id="connectSolana" type="button">Connect Solana</button>
+        <button class="wallet-connect" id="connectBitcoin" type="button">Connect Bitcoin</button>
+        <button class="wallet-connect" id="refreshWallet" type="button">Refresh</button>
+      </div>
+      <p class="wallet-status" id="walletStatus" role="status" aria-live="polite">Connect a wallet to view balances.</p>
+      <div class="wallet-addresses" id="walletAddresses"></div>
+      <h3 class="wallet-section-title">Native balances</h3>
+      <div class="wallet-list" id="nativeBalances"></div>
+      <div class="wallet-token-section">
+        <h3 class="wallet-section-title">Token balances</h3>
+        <p class="wallet-help">SPL tokens are read from Solana. EVM token holdings load from public indexers where available; add an ERC-20 contract on the selected network to track it. Bitcoin shows native BTC only.</p>
+        <form class="wallet-token-form" id="addTokenForm">
+          <label class="sr-only" for="tokenAddress">ERC-20 contract address</label>
+          <input id="tokenAddress" type="text" inputmode="text" autocomplete="off" placeholder="ERC-20 contract address" />
+          <button class="wallet-connect" type="submit">Add token</button>
+        </form>
+        <p class="wallet-help" id="tokenNetworkLabel"></p>
+        <div class="wallet-list" id="tokenBalances"></div>
+      </div>
+    </section>
+
     <!-- ===== Network stats (simple text, no cards) ===== -->
-    <!-- 4 circles on the sides: ETH / AVAX top row, SHIDO / POL bottom row.
-         The selected circle gets a blue tick badge. Stats in the middle
-         always show the data of the selected network. -->
+    <!-- Four featured networks surround the stats; the remaining five open with "+". -->
     <section class="stats" aria-label="Network statistics">
       <!-- row 1 -->
       <button class="coin c-eth is-selected" type="button" data-network="eth" aria-label="Ethereum">
@@ -154,7 +197,10 @@
         <div class="stat-value" id="statTvl">—</div>
         <div class="stat-note">value locked</div>
       </div>
-      <button class="coin c-avax" type="button" data-network="avax" aria-label="Avalanche"><svg class="network-logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M14.1 5.2c.7-1.2 2.5-1.2 3.2 0l10.9 18.9c.7 1.2-.2 2.7-1.6 2.7H18c-.9 0-1.7-.5-2.1-1.3l-1.8-3.2c-.3-.6-.3-1.2 0-1.8l4-7c.4-.7 1.4-.7 1.8 0l1.6 2.8-3.2 5.6h4.3L15.7 9l-3.2 5.6-2.1-3.7 3.7-5.7Z" fill="#E84142"/><circle cx="25.6" cy="24.8" r="3" fill="#E84142"/></svg></button>
+      <button class="coin c-sol" type="button" data-network="sol" aria-label="Solana">
+        <span class="network-mini-text">SOL</span>
+        <span class="tick" aria-hidden="true"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></span>
+      </button>
 
       <!-- row 2 -->
       <button class="coin c-shido" type="button" data-network="shido" aria-label="Shido"><svg class="network-logo shido-logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="currentColor"/><path d="M22.1 9.5c-1.7-1.4-4-2.1-6.1-2.1-4.1 0-7.4 2.3-7.4 5.2 0 3.7 4.1 4.6 7.1 5.4 2.6.7 4.5 1.4 4.5 3 0 1.8-1.9 3-4.3 3-2.5 0-4.9-1.2-6.4-2.9l-2.3 2.9c2.1 2.3 5.2 3.6 8.7 3.6 4.6 0 8.1-2.6 8.1-6.6 0-4-4.1-5.1-7.5-6-2.3-.6-4.1-1.2-4.1-2.4 0-1.1 1.4-1.9 3.5-1.9 1.7 0 3.4.6 4.7 1.7l1.5-2.9Z" fill="#fff"/></svg></button>
@@ -168,7 +214,7 @@
         <div class="stat-value" id="statVol">—</div>
         <div class="stat-note">last 24 hours</div>
       </div>
-      <!-- 4th circle: POL — the "+" badge expands the more-networks strip -->
+      <!-- Fourth supported network; the "+" opens the remaining five. -->
       <button class="coin c-pol" type="button" data-network="pol" aria-label="Polygon">
         <svg class="network-logo" viewBox="0 0 32 32" aria-hidden="true"><path d="m20.8 11.4-4.2-2.4c-1-.6-2.2-.6-3.2 0l-4.8 2.8c-1 .6-1.6 1.6-1.6 2.8v5.6c0 1.1.6 2.2 1.6 2.8l4.8 2.8c1 .6 2.2.6 3.2 0l4.2-2.4c1-.6 1.6-1.6 1.6-2.8v-5.6c0-1.1-.6-2.2-1.6-2.8Z" fill="none" stroke="#8247E5" stroke-width="2.4"/><path d="m11.2 20.6 4.2 2.4c1 .6 2.2.6 3.2 0l4.8-2.8c1-.6 1.6-1.6 1.6-2.8v-5.6c0-1.1-.6-2.2-1.6-2.8l-4.8-2.8c-1-.6-2.2-.6-3.2 0l-4.2 2.4" fill="none" stroke="#8247E5" stroke-width="2.4" opacity=".72"/></svg>
         <span class="plus-badge" id="moreToggle" role="button" aria-label="Show more networks" aria-expanded="false" tabindex="0">+</span>
@@ -180,18 +226,16 @@
       <span class="rpc-name" id="rpcName">Ethereum RPC</span>
       <button class="rpc-copy" id="rpcCopy" type="button" aria-label="Copy Ethereum RPC endpoint">Copy</button>
     </div>
-    <div class="market-meta">
-      <span id="marketStatus" role="status" aria-live="polite">Connecting to live data…</span>
-      <button class="market-refresh" id="marketRefresh" type="button">Refresh</button>
-    </div>
+    <div class="market-toast" id="marketStatus" role="status" aria-live="polite" hidden></div>
 
     <!-- Expanded state of the 4th circle: more networks you can add -->
-    <section class="more-networks" id="moreNetworks" aria-label="More networks" hidden>
-      <span class="more-label">More networks</span>
-      <button class="mini c-bnb" type="button" data-network="bnb" aria-label="BNB Chain"><svg class="mini-logo" viewBox="0 0 32 32" aria-hidden="true"><path d="m16 2 5.1 5.1-3.1 3.1L16 8.2l-2 2-3.1-3.1L16 2Zm-8.9 8.9 3.1 3.1-2 2H5.1L16 5.1l0 0-5.1 5.1Zm17.8 0L19.1 5.1 16 8.2l10.9 10.9h-3.1l-2-2 3.1-3.1ZM16 11.8l4.2 4.2-4.2 4.2-4.2-4.2 4.2-4.2Zm-10.9 7.3h3.1l2-2 3.1 3.1L16 24.1l-5.1-5.1H7.1l-2-2v3.1ZM16 24.1l5.1-5.1h3.1l2 2v-3.1l-10.2 10.2L10.9 22H16v2.1Z" fill="#B8860B"/></svg><span class="mini-plus">+</span></button>
-      <button class="mini c-sol" type="button" data-network="sol" aria-label="Solana"><svg class="mini-logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 7h18l-4 4H4l4-4Zm-4 7h18l4 4H8l-4-4Zm4 7h18l-4 4H4l4-4Z" fill="#14F195"/></svg><span class="mini-plus">+</span></button>
-      <button class="mini c-arb" type="button" data-network="arb" aria-label="Arbitrum"><svg class="mini-logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 3 26h7l2.2-4.4h7.6L22 26h7L16 3Zm0 8.2 2.7 6.8h-5.4l2.7-6.8Z" fill="#3B5BFF"/></svg><span class="mini-plus">+</span></button>
-      <button class="mini mini-count" type="button" data-action="all-networks" aria-label="All networks">+12</button>
+    <section class="more-networks" id="moreNetworks" aria-label="More supported networks" hidden>
+      <span class="more-label">More supported networks</span>
+      <button class="mini c-btc" type="button" data-network="btc" aria-label="Bitcoin"><span class="network-mini-text">BTC</span></button>
+      <button class="mini c-bnb" type="button" data-network="bnb" aria-label="BNB Chain"><span class="network-mini-text">BNB</span></button>
+      <button class="mini c-arb" type="button" data-network="arb" aria-label="Arbitrum"><svg class="mini-logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 3 26h7l2.2-4.4h7.6L22 26h7L16 3Zm0 8.2 2.7 6.8h-5.4l2.7-6.8Z" fill="#3B5BFF"/></svg></button>
+      <button class="mini c-op" type="button" data-network="op" aria-label="Optimism"><span class="network-mini-text">OP</span></button>
+      <button class="mini c-hood" type="button" data-network="hood" aria-label="Robinhood Chain"><span class="network-mini-text">HOOD</span></button>
     </section>
 
     <!-- ===== Network chart (shown when the arc is closed) ===== -->
@@ -221,6 +265,21 @@
         <button class="pill pill-dark" type="button" data-action="tx"><b>TX</b><span class="thin">Explorer</span></button>
       </div>
     </nav>
+
+    <section class="external-view" id="externalView" aria-label="External service" hidden>
+      <header class="external-head">
+        <button class="external-back" id="externalBack" type="button">← Back</button>
+        <h2 id="externalTitle">External service</h2>
+      </header>
+      <iframe id="externalFrame" title="External service" src="about:blank" referrerpolicy="no-referrer" hidden></iframe>
+      <div class="external-landing" id="externalLanding" hidden>
+        <div class="external-landing-card">
+          <h3 id="landingApp"></h3>
+          <p id="landingDesc"></p>
+          <a id="landingOpenBtn" target="_blank" rel="noopener noreferrer">Open official app</a>
+        </div>
+      </div>
+    </section>
 
     <!-- ===== Bottom arc navigation ===== -->
     <nav class="arc-nav" id="arcNav" aria-label="Main navigation">
