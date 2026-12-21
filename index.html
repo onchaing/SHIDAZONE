@@ -62,7 +62,7 @@
     <div class="search-results" id="searchResults" aria-label="Search actions" hidden>
       <button class="search-result" id="txSearchResult" type="button" data-action="tx">
         <span class="search-result-icon" aria-hidden="true">TX</span>
-        <span class="search-result-label"><b>TX Explorer</b><small>Open transaction explorer</small></span>
+        <span class="search-result-label"><b id="txSearchTitle">TX Explorer</b><small id="txSearchHint">Open transaction explorer</small></span>
         <span class="search-result-arrow" aria-hidden="true">↗</span>
       </button>
     </div>
@@ -80,6 +80,7 @@
       <label class="sr-only" for="txNetwork">Transaction network</label>
       <select class="tx-network" id="txNetwork"></select>
       <p class="tx-status" id="txStatus" role="status" aria-live="polite">Choose a network to load transactions.</p>
+      <div class="tx-detail" id="txDetail" hidden></div>
       <div class="tx-list" id="txList"></div>
     </section>
 

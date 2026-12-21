@@ -41,9 +41,11 @@ const txPanel = document.getElementById("txPanel");
 const txNetworkSelect = document.getElementById("txNetwork");
 const txStatus = document.getElementById("txStatus");
 const txList = document.getElementById("txList");
+const txDetail = document.getElementById("txDetail");
 let txRequestId = 0;
 let txController = null;
 let txRefreshTimer = null;
+let activeTxHash = null;
 
 Object.keys(NETWORKS).forEach((id) => {
   const option = document.createElement("option");
@@ -138,7 +140,7 @@ function nativeValue(hexValue, decimals, ticker) {
     const raw = BigInt(hexValue || "0x0");
     const unit = 10n ** BigInt(decimals);
     const whole = raw / unit;
-    const fraction = (raw % unit).toString().padStart(decimals, "0").slice(0, 4).replace(/0+$/, "");
+    const fraction = (raw % unit).toString().padStart(decimals, "0").slice(0, 8).replace(/0+$/, "");
     return (fraction ? whole.toString() + "." + fraction : whole.toString()) + " " + ticker;
   } catch (error) {
     return "Value unavailable";
@@ -146,6 +148,7 @@ function nativeValue(hexValue, decimals, ticker) {
 }
 
 function renderTransactions(network, transactions) {
+  txDetail.hidden = true;
   txList.replaceChildren();
   transactions.forEach((tx) => {
     const link = document.createElement("a");
@@ -172,14 +175,127 @@ function renderTransactions(network, transactions) {
   });
 }
 
+function renderTransactionDetail(network, hash, fields) {
+  txList.replaceChildren();
+  txDetail.replaceChildren();
+  txDetail.hidden = false;
+  const title = document.createElement("h3");
+  title.className = "tx-detail-title";
+  title.textContent = network.name + " transaction";
+  txDetail.appendChild(title);
+
+  fields.forEach(([label, value]) => {
+    const row = document.createElement("div");
+    row.className = "tx-detail-row";
+    const labelElement = document.createElement("span");
+    labelElement.className = "tx-detail-label";
+    labelElement.textContent = label;
+    const valueElement = document.createElement("span");
+    valueElement.className = "tx-detail-value";
+    valueElement.textContent = value || "Unavailable";
+    row.append(labelElement, valueElement);
+    txDetail.appendChild(row);
+  });
+
+  const explorerLink = document.createElement("a");
+  explorerLink.className = "tx-detail-row tx-detail-link";
+  explorerLink.href = network.explorer + encodeURIComponent(hash);
+  explorerLink.target = "_blank";
+  explorerLink.rel = "noopener noreferrer";
+  explorerLink.textContent = "Open transaction in " + network.name + " explorer ↗";
+  txDetail.appendChild(explorerLink);
+}
+
+function formatBlockNumber(value) {
+  return value ? BigInt(value).toLocaleString() : "Pending";
+}
+
+async function loadTransactionDetails(hash, signal) {
+  const isSolana = /^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(hash);
+  if (isSolana) {
+    const network = NETWORKS.sol;
+    const tx = await rpcRequest(network, "getTransaction", [hash, {
+      commitment: "confirmed",
+      encoding: "json",
+      maxSupportedTransactionVersion: 1,
+    }], signal);
+    if (!tx) return { found: false };
+    const keys = tx.transaction && tx.transaction.message && tx.transaction.message.accountKeys || [];
+    const address = (key) => typeof key === "string" ? key : key && key.pubkey || "";
+    const fields = [
+      ["Signature", hash],
+      ["Slot", formatBlockNumber(tx.slot)],
+      ["Status", tx.meta && tx.meta.err ? "Failed" : "Success"],
+      ["From", address(keys[0])],
+      ["To", address(keys[1])],
+      ["Fee", tx.meta && typeof tx.meta.fee === "number"
+        ? nativeValue("0x" + tx.meta.fee.toString(16), 9, network.ticker)
+        : "Unavailable"],
+      ["Time", tx.blockTime ? new Date(tx.blockTime * 1000).toLocaleString() : "Unavailable"],
+    ];
+    return { found: true, id: "sol", network, fields };
+  }
+
+  const candidates = Object.entries(NETWORKS).filter(([, network]) =>
+    network.rpcType === "evm" && network.rpc && network.explorer
+  );
+  const results = await Promise.all(candidates.map(async ([id, network]) => {
+    try {
+      const tx = await rpcRequest(network, "eth_getTransactionByHash", [hash], signal);
+      return tx ? { id, network, tx } : null;
+    } catch (error) {
+      if (signal.aborted) throw error;
+      return { id, network, error: error };
+    }
+  }));
+  const match = results.find((result) => result && result.tx);
+  if (!match) return { found: false, incomplete: results.some((result) => result && result.error) };
+
+  const tx = match.tx;
+  let receipt = null;
+  let block = null;
+  try {
+    receipt = await rpcRequest(match.network, "eth_getTransactionReceipt", [hash], signal);
+  } catch (error) {
+    if (signal.aborted) throw error;
+  }
+  if (tx.blockNumber) {
+    try {
+      block = await rpcRequest(match.network, "eth_getBlockByNumber", [tx.blockNumber, false], signal);
+    } catch (error) {
+      if (signal.aborted) throw error;
+    }
+  }
+  const status = !receipt ? "Pending or receipt unavailable" :
+    receipt.status === "0x1" ? "Success" : "Failed";
+  const fee = receipt && receipt.gasUsed && receipt.effectiveGasPrice
+    ? nativeValue("0x" + (BigInt(receipt.gasUsed) * BigInt(receipt.effectiveGasPrice)).toString(16), 18, match.network.ticker)
+    : "Unavailable";
+  const fields = [
+    ["Transaction", hash],
+    ["Status", status],
+    ["Block", formatBlockNumber(tx.blockNumber)],
+    ["From", tx.from],
+    ["To", tx.to || "Contract creation"],
+    ["Value", nativeValue(tx.value, 18, match.network.ticker)],
+    ["Fee", fee],
+    ["Time", block && block.timestamp
+      ? new Date(Number(BigInt(block.timestamp)) * 1000).toLocaleString()
+      : "Unavailable"],
+  ];
+  return { found: true, id: match.id, network: match.network, fields };
+}
+
 async function loadTransactions() {
   const networkId = txNetworkSelect.value || selectedNetwork;
   const network = NETWORKS[networkId];
   const requestId = ++txRequestId;
   if (txController) txController.abort();
   txList.replaceChildren();
+  txDetail.replaceChildren();
+  txDetail.hidden = true;
 
-  if (!network.rpc || !network.rpcType || !network.explorer) {
+  if (!activeTxHash && (!network.rpc || !network.rpcType || !network.explorer)) {
     txStatus.textContent = network.name + " does not have a transaction RPC configured yet.";
     return;
   }
@@ -190,6 +306,30 @@ async function loadTransactions() {
   txStatus.textContent = "Loading latest transactions from " + network.name + "…";
 
   try {
+    if (activeTxHash) {
+      txStatus.textContent = "Searching configured networks for this transaction…";
+      const result = await loadTransactionDetails(activeTxHash, controller.signal);
+      if (requestId !== txRequestId) return;
+      if (!result.found) {
+        txStatus.textContent = result.incomplete
+          ? "Lookup incomplete: one or more RPCs were unavailable."
+          : "Transaction not found on the configured networks.";
+        return;
+      }
+      if (result.id) {
+        selectedNetwork = result.id;
+        txNetworkSelect.value = result.id;
+        document.querySelectorAll("[data-network]").forEach((el) => {
+          el.classList.toggle("is-selected", el.getAttribute("data-network") === result.id);
+        });
+        renderStats(result.id);
+        checkRpc(result.id);
+      }
+      renderTransactionDetail(result.network, activeTxHash, result.fields);
+      txStatus.textContent = result.network.name + " · Transaction details";
+      return;
+    }
+
     let transactions;
     let blockLabel;
     if (network.rpcType === "evm") {
@@ -310,11 +450,21 @@ moreToggle.addEventListener("keydown", (e) => {
 const searchInput = document.getElementById("searchInput");
 const searchResults = document.getElementById("searchResults");
 const txSearchTerms = ["tx", "transaction", "transactions", "explorer"];
+const txSearchTitle = document.getElementById("txSearchTitle");
+const txSearchHint = document.getElementById("txSearchHint");
+
+function isTransactionHash(query) {
+  return /^0x[0-9a-f]{64}$/i.test(query) || /^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(query);
+}
 
 function updateSearchResults() {
-  const query = searchInput.value.trim().toLowerCase();
-  const showTxExplorer = query.length >= 2 &&
-    txSearchTerms.some((term) => term.includes(query) || query.includes(term));
+  const rawQuery = searchInput.value.trim();
+  const query = rawQuery.toLowerCase();
+  const isHash = isTransactionHash(rawQuery);
+  const showTxExplorer = isHash || (query.length >= 2 &&
+    txSearchTerms.some((term) => term.includes(query) || query.includes(term)));
+  txSearchTitle.textContent = isHash ? "View transaction details" : "TX Explorer";
+  txSearchHint.textContent = isHash ? "Look up this transaction across configured chains" : "Open live transaction feed";
   searchResults.hidden = !query || !showTxExplorer;
 }
 
@@ -330,9 +480,12 @@ searchInput.addEventListener("keydown", (event) => {
     searchInput.blur();
   }
 });
-document.getElementById("txSearchResult").addEventListener("click", () => {
+document.getElementById("txSearchResult").addEventListener("click", (event) => {
+  const query = searchInput.value.trim();
+  event.stopImmediatePropagation();
   searchResults.hidden = true;
   searchInput.value = "";
+  openTransactions(isTransactionHash(query) ? query : null);
 });
 
 document.addEventListener("keydown", (e) => {
@@ -530,17 +683,18 @@ function setCategory(category) {
   phoneEl.classList.add("has-bubbles");
 }
 
-function openTransactions() {
+function openTransactions(txHash) {
   searchResults.hidden = true;
   searchInput.value = "";
+  activeTxHash = txHash;
   setCategory(null);
   setArcOpen(true);
   phoneEl.classList.add("show-transactions");
   txPanel.hidden = false;
   txNetworkSelect.value = selectedNetwork;
-  loadTransactions();
   if (txRefreshTimer) clearInterval(txRefreshTimer);
-  txRefreshTimer = setInterval(loadTransactions, 15000);
+  loadTransactions();
+  txRefreshTimer = txHash ? null : setInterval(loadTransactions, 15000);
 }
 
 function closeTransactions() {
@@ -552,6 +706,7 @@ function closeTransactions() {
   }
   if (txController) txController.abort();
   txRequestId++;
+  activeTxHash = null;
 }
 
 txNetworkSelect.addEventListener("change", () => selectNetwork(txNetworkSelect.value));
