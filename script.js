@@ -11,7 +11,7 @@
 const NETWORKS = {
   eth:   { name: "Ethereum",  coingeckoId: "ethereum", llamaChain: "Ethereum", rpc: "https://ethereum-rpc.publicnode.com", rpcType: "evm", explorer: "https://etherscan.io/tx/", ticker: "ETH" },
   avax:  { name: "Avalanche", coingeckoId: "avalanche-2", llamaChain: "Avalanche", rpc: "https://avalanche-c-chain-rpc.publicnode.com", rpcType: "evm", explorer: "https://snowtrace.io/tx/", ticker: "AVAX" },
-  shido: { name: "Shido", coingeckoId: "shido", llamaChain: "Shido", rpc: null, rpcType: null, ticker: "SHIDO" },
+  shido: { name: "Shido", coingeckoId: "shido", llamaChain: "Shido", rpc: "https://evm.shidoscan.net", rpcType: "evm", chainId: "0x2330", activityApi: "https://shidoscan.net/api/v2/transactions?filter=validated", explorer: "https://shidoscan.net/tx/", ticker: "SHIDO" },
   pol:   { name: "Polygon", coingeckoId: "polygon-ecosystem-token", llamaChain: "Polygon", rpc: "https://polygon-bor-rpc.publicnode.com", rpcType: "evm", explorer: "https://polygonscan.com/tx/", ticker: "POL" },
   /* extra networks shown in the expanded strip (4th circle) */
   bnb:   { name: "BNB Chain", coingeckoId: "binancecoin", llamaChain: "BSC", rpc: "https://bsc-rpc.publicnode.com", rpcType: "evm", explorer: "https://bscscan.com/tx/", ticker: "BNB" },
@@ -233,6 +233,9 @@ async function checkRpc(id) {
     const payload = await response.json();
     if (requestId !== rpcRequestId) return;
     if (payload.error) throw new Error(payload.error.message || "RPC error");
+    if (n.chainId && (typeof payload.result !== "string" || payload.result.toLowerCase() !== n.chainId)) {
+      throw new Error("RPC returned an unexpected chain ID");
+    }
     rpcDot.className = "rpc-dot is-connected";
     rpcName.textContent = n.name + " RPC · Connected";
   } catch (error) {
@@ -289,7 +292,8 @@ function renderTransactions(network, transactions) {
     hash.textContent = shortValue(tx.hash);
     const route = document.createElement("span");
     route.className = "tx-details";
-    route.textContent = shortValue(tx.from) + " → " + shortValue(tx.to);
+    route.textContent = shortValue(tx.from) + " → " + shortValue(tx.to) +
+      (tx.method ? " · " + tx.method : "");
     details.append(hash, route);
 
     const value = document.createElement("span");
@@ -393,8 +397,9 @@ async function loadTransactionDetails(hash, signal) {
   }
   const status = !receipt ? "Pending or receipt unavailable" :
     receipt.status === "0x1" ? "Success" : "Failed";
-  const fee = receipt && receipt.gasUsed && receipt.effectiveGasPrice
-    ? nativeValue("0x" + (BigInt(receipt.gasUsed) * BigInt(receipt.effectiveGasPrice)).toString(16), 18, match.network.ticker)
+  const feePrice = receipt && (receipt.effectiveGasPrice || tx.gasPrice);
+  const fee = receipt && receipt.gasUsed && feePrice
+    ? nativeValue("0x" + (BigInt(receipt.gasUsed) * BigInt(feePrice)).toString(16), 18, match.network.ticker)
     : "Unavailable";
   const fields = [
     ["Transaction", hash],
@@ -457,7 +462,18 @@ async function loadTransactions() {
 
     let transactions;
     let blockLabel;
-    if (network.rpcType === "evm") {
+    if (network.activityApi) {
+      const feed = await fetchJson(network.activityApi, controller.signal);
+      if (!Array.isArray(feed.items)) throw new Error("Transaction feed is unavailable");
+      blockLabel = "Latest indexed activity";
+      transactions = feed.items.slice(0, 8).map((tx) => ({
+        hash: tx.hash,
+        from: tx.from && tx.from.hash,
+        to: tx.to && tx.to.hash,
+        method: tx.method,
+        value: nativeValue(tx.value, 18, network.ticker),
+      })).filter((tx) => tx.hash);
+    } else if (network.rpcType === "evm") {
       const blockNumber = await rpcRequest(network, "eth_blockNumber", [], controller.signal);
       if (!/^0x[0-9a-f]+$/i.test(blockNumber || "")) throw new Error("Invalid block number");
       const block = await rpcRequest(network, "eth_getBlockByNumber", [blockNumber, true], controller.signal);
